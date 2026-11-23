@@ -8,19 +8,7 @@ using Terraria.ModLoader;
 
 namespace ShatteredIllusion.Common.Visuals.Metaballs
 {
-    // Gooey merging blobs without a custom shader.
-    //
-    // How it works: every blob is a soft radial gradient drawn ADDITIVELY into a (half-resolution) render target, so
-    // nearby blobs add up and bridge the gap between them. The target is then drawn with an AlphaTestEffect, which throws
-    // away everything under a threshold. What survives is a hard-edged shape that merges and splits like liquid.
-    // Three thresholds give an outline / body / highlight look.
-    //
-    // Use:
-    //   public static readonly MetaballLayer Sand = MetaballSystem.Register("Sand", new Color(150, 105, 55), new Color(235, 185, 105), new Color(255, 235, 175));
-    //   Sand.Add(Projectile.Center, 22f);                                  // every AI tick the blob should exist
-    //   Sand.Spawn(pos, vel, radius: 10f, life: 40, gravity: 0.25f);       // free-flying droplet that manages itself
-    //
-    // Layers draw after tiles (behind NPCs/projectiles) automatically. Nothing runs while a layer is empty.
+    // larps metaballs
     public sealed class MetaballLayer
     {
         public readonly string Name;

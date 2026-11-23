@@ -7,6 +7,7 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.EoC
 {
     public class EyeofCthulhuOverride : NPCBehaviorOverride
     {
+        //bored youy better do ts
         public override int NPCOverrideType => NPCID.EyeofCthulhu;
 
         // The attack register for the boss.

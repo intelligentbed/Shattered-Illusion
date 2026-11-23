@@ -158,10 +158,10 @@ namespace ShatteredIllusion.Common.Cutscenes
                     if (split > 0.01f)
                     {
                         float off = split * 12f * scale;
-                        float k = split * 0.55f * a;
+                        float splitStrength = split * 0.55f * a;
 
-                        spriteBatch.DrawString(titleFont, s, pos + new Vector2(-off, 0f), Additive(SplitWarm, k), 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
-                        spriteBatch.DrawString(titleFont, s, pos + new Vector2(off, 0f), Additive(SplitCool, k), 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+                        spriteBatch.DrawString(titleFont, s, pos + new Vector2(-off, 0f), Additive(SplitWarm, splitStrength), 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+                        spriteBatch.DrawString(titleFont, s, pos + new Vector2(off, 0f), Additive(SplitCool, splitStrength), 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
                     }
 
                     // Halo: flares as the letter lands, then settles to a faint glow that slowly breathes.
@@ -204,11 +204,11 @@ namespace ShatteredIllusion.Common.Cutscenes
                     {
                         float sweepX = MathHelper.Lerp(titleX - 100f, titleX + titleWidth + 100f, Ease(sweepT));
                         float letterCenter = x + widths[i] * scale * 0.5f;
-                        float k = Math.Max(0f, 1f - Math.Abs(letterCenter - sweepX) / 100f);
-                        k *= k;
+                        float glint = Math.Max(0f, 1f - Math.Abs(letterCenter - sweepX) / 100f);
+                        glint *= glint;
 
-                        if (k > 0.01f)
-                            spriteBatch.DrawString(titleFont, s, pos, Additive(Color.White, k * 0.85f * a), 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+                        if (glint > 0.01f)
+                            spriteBatch.DrawString(titleFont, s, pos, Additive(Color.White, glint * 0.85f * a), 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
                     }
                 }
 
