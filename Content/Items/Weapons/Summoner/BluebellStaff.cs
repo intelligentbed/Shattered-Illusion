@@ -80,8 +80,8 @@ namespace ShatteredIllusion.Content.Items.Weapons.Summoner
 
     public class BluebellBuff : ModBuff
     {
-        // Borrowed vanilla icon - replace with your own Buff icon .png when you have one.
-        public override string Texture => "Terraria/Images/Buff_" + BuffID.Sunflower;
+        // icon: BlueBellMinionBuff.png next to the staff
+        public override string Texture => "ShatteredIllusion/Content/Items/Weapons/Summoner/BlueBellMinionBuff";
 
         public override void SetStaticDefaults()
         {

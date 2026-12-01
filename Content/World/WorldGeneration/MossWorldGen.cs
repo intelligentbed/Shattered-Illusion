@@ -7,7 +7,7 @@ using Terraria.ModLoader;
 using Terraria.WorldBuilding;
 using ShatteredIllusion.Content.Items.Placeables.Blocks;
 
-namespace ShatteredIllusion.World.WorldGeneration
+namespace ShatteredIllusion.Content.World.WorldGeneration
 {
     public class MossWorldGen : ModSystem
     {

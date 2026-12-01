@@ -1,6 +1,6 @@
 ﻿using Terraria.ModLoader;
 
-namespace ShatteredIllusionKeybinds
+namespace ShatteredIllusion.Common.Systems
 {
     public class KeybindSystem : ModSystem
     {

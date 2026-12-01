@@ -13,34 +13,6 @@ using ShatteredIllusion.Content.Tiles.BoilingOcean;
 
 namespace ShatteredIllusion.Content.World.WorldGeneration
 {
-    // HOW THIS WORKS NOW (in-place conversion instead of clear-and-rebuild)
-    //
-    //  1. Setup() records the surface height of the terrain that is ALREADY there (vanilla ocean / forest) for every column.
-    //  2. The designed shore + seafloor profile is blended into that real surface over SeamBlendWidth columns,
-    //     so at the seam the new ground height == the existing ground height. No cliff, no box.
-    //  3. ReshapeColumn() then only touches what has to change:
-    //       - ground above the new surface gets dug out (and water added/removed)
-    //       - gaps between the new surface and the old one get filled
-    //       - everything below the surface is CONVERTED tile-by-tile (dirt -> AshenDirt, stone -> VolcanicStone, etc).
-    //         Ores, gems, caves and structures that are already there are left alone.
-    //  4. The amount of conversion fades in with a noise dither toward the seam and toward the bottom, so the
-    //     biome "grows" out of the old terrain instead of being stamped on top of it.
-    //  5. Deeper into the biome (past SeamBlendWidth) the designed shore/ocean is PLACED over whatever was there,
-    //     like the original generator did, so the interior is clean strata instead of vanilla leftovers.
-    //     The handoff from "convert" to "place" is dithered over PlaceBlendWidth columns so there is no visible line.
-    //
-    //  Fixes in this revision:
-    //   - existing-surface heights are outlier-filtered, so a Corruption/Crimson chasm shaft can't pull a deep pit into the seam
-    //   - the neighbour cap tile / wall is cleaned of evil variants so evil tiles aren't placed into the biome
-    //   - evil purge starts almost at the seam, covers jungle grass + more walls, and clears evil decoration deep in chasms
-    //   - the water scenery pass no longer excludes nearly the whole ocean (the old pocket check did)
-    //   - the open ocean now has relief (ridges / trenches), tall pillars, arches, chimneys, floating rock and floor patches
-    //
-    //  Layout changes (so the biome is easy to move around and easy to extend downward):
-    //   - the seafloor is terraced: wide flat shelves joined by short ramps instead of one long diagonal slope
-    //   - the whole biome shares ONE flat base (GeneratedShoreBottomY): the dirt -> volcanic stone handoff and the
-    //     end of the conversion no longer follow the floor shape, so the next layer can attach to a level boundary
-    //   - a few wide descent shafts run from the seafloor down to landing chambers just above that base
     public static class AshenShore
     {
         #region Tile / wall types
@@ -373,6 +345,9 @@ namespace ShatteredIllusion.Content.World.WorldGeneration
 
                 progress?.Set(0.75);
                 SmoothPass();
+
+                progress?.Set(0.78);
+                GrowShoreTrees();
 
                 progress?.Set(0.80);
                 SuppressLavaFringe();
@@ -2087,6 +2062,66 @@ namespace ShatteredIllusion.Content.World.WorldGeneration
             int bottomY = Math.Min(Main.maxTilesY - 2, _affectedBottomY + 200);
 
             WorldGen.RangeFrame(0, topY, _width + 1, bottomY);
+        }
+
+        #endregion
+
+        #region Shore trees
+
+        // properties instead of consts so they hot reload
+        private static int TreeMinSpacing => 8;
+        private static float TreeChancePerColumn => 0.12f;
+        // keeps vanilla's own trees alone in the seam blend zone
+        private static float TreeMinWeight => 0.45f;
+        private static int TreeWaterMargin => 5;
+
+        private static void GrowShoreTrees()
+        {
+            int lastX = int.MinValue / 2;
+
+            for (int x = 10; x < _width - 10; x++)
+            {
+                if (x - lastX < TreeMinSpacing || ConversionWeight(x) < TreeMinWeight)
+                    continue;
+
+                if (WorldGen.genRand.NextFloat() > TreeChancePerColumn)
+                    continue;
+
+                if (TryGrowTree(x))
+                    lastX = x;
+            }
+        }
+
+        private static bool TryGrowTree(int x)
+        {
+            int groundY = FloorAt(x);
+            if (groundY > ComputeWaterTop(x) - TreeWaterMargin || !IsFlatShoreSand(x, groundY))
+                return false;
+
+            Tile spot = Main.tile[x, groundY - 1];
+            if (spot.HasTile || spot.LiquidAmount > 0)
+                return false;
+
+            // GrowTree wants a sapling to grow from, the soil decides which tree it turns into
+            spot.HasTile = true;
+            spot.TileType = TileID.Saplings;
+            spot.TileFrameX = 0;
+            spot.TileFrameY = 0;
+
+            if (WorldGen.GrowTree(x, groundY - 1))
+                return true;
+
+            spot.ClearTile();
+            return false;
+        }
+
+        private static bool IsFlatShoreSand(int x, int y)
+        {
+            if (!InBounds(x, y))
+                return false;
+
+            Tile tile = Main.tile[x, y];
+            return tile.HasTile && tile.TileType == ShoreSandTile && !tile.IsHalfBlock && tile.Slope == SlopeType.Solid;
         }
 
         #endregion
