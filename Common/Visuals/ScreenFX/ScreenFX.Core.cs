@@ -8,7 +8,7 @@ namespace ShatteredIllusion.Common.Visuals
 {
     public static partial class ScreenFX
     {
-        internal const string EffectPath = "Assets//Shaders/ScreenFX";
+        internal const string EffectPath = "Assets/Shaders/ScreenFX";
 
         private const string GradeTag = "grade";
         private const int ChannelCount = 22;
