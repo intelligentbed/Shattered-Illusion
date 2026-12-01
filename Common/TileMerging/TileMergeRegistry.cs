@@ -4,24 +4,17 @@ using Terraria.ModLoader;
 
 namespace ShatteredIllusion.Common.TileMerging
 {
-    /// <summary>
-    /// Remembers which pairs of tile types should blend into each other with a jagged, organic seam.
-    ///
-    /// Pairs are symmetric (registering A with B also registers B with A). Each tile type has a tiny array of its
-    /// partners (null when it has none), so the draw code can ask "does this type have any partners?" with a single
-    /// array read and "are these two partners?" with a scan of a few numbers - no dictionaries in hot paths.
-    ///
-    /// This registry is the source of truth, not Main.tileMerge: other mods set that for unrelated pairs. We do still
-    /// set Main.tileMerge for our pairs. Vanilla framing (WorldGen.TileFrame) then treats a partner neighbor as the
-    /// same tile, picks the fully-surrounded frame and draws no outline along the seam. Our renderer then draws the
-    /// jagged seam on top of that.
-    /// </summary>
+    // Which tile type pairs blend with a jagged seam. Pairs are symmetric.
+    // Each type holds a small array of its partners (null if none), so the draw code only needs an array read and
+    // a short scan, no dictionaries.
+    // This is the source of truth, not Main.tileMerge, since other mods write to that. We still set it for our
+    // pairs so vanilla framing picks the fully surrounded frame and draws no outline at the seam, and our renderer
+    // draws the jagged edge on top.
     public static class TileMergeRegistry
     {
-        // _partners[type] = the types registered as partners of 'type', or null if it has none.
+        // Indexed by tile type, null when a type has no partners.
         private static ushort[]?[] _partners = [];
 
-        /// <summary>Registers two tile types as merge partners. Ignores self-pairs, invalid types and repeats.</summary>
         public static void RegisterMerge(int tileA, int tileB)
         {
             int count = TileLoader.TileCount;
@@ -56,14 +49,13 @@ namespace ShatteredIllusion.Common.TileMerging
             _partners[type] = existing;
         }
 
-        /// <summary>True if the tile type has at least one registered partner. One array read; safe for the draw loop.</summary>
+        // One array read, safe for the draw loop.
         public static bool HasPartners(int type)
         {
             ushort[]?[] partners = _partners;
             return (uint)type < (uint)partners.Length && partners[type] is not null;
         }
 
-        /// <summary>True if the two tile types were registered as merge partners.</summary>
         public static bool ArePartners(int a, int b)
         {
             ushort[]?[] partners = _partners;
@@ -83,7 +75,7 @@ namespace ShatteredIllusion.Common.TileMerging
             return false;
         }
 
-        // Forget every pair. Main.tileMerge is rebuilt by tML on reload, so it needs no cleanup here.
+        // tML rebuilds Main.tileMerge on reload, so only our own list needs clearing.
         public static void Clear()
         {
             _partners = [];

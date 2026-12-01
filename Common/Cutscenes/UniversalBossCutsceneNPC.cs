@@ -43,7 +43,7 @@ namespace ShatteredIllusion.Common.Cutscenes
                 return;
             }
 
-            // clients drop the cutscene packet if they haven't been told about the NPC yet
+            // clients lose the cutscene packet if they haven't been told about the NPC mostly a worst case scenario
             NetMessage.SendData(MessageID.SyncNPC, number: npc.whoAmI);
 
             const float maxDistance = 3000f;

@@ -3,10 +3,10 @@ using Terraria.ModLoader;
 
 namespace ShatteredIllusion.Common.TileMerging
 {
-    /// <summary>Registers the merging tile pairs and clears the merge data when worlds or the mod unload.</summary>
+    // Registers the merging pairs and clears the merge data on world change and unload.
     public class TileMergeSystem : ModSystem
     {
-        // Runs once after all mods have loaded their content, so tile types are known.
+        // Runs once after all mods have loaded content, so tile types are known.
         public override void PostSetupContent()
         {
             int sand = ModContent.TileType<AshenSand>();
@@ -17,7 +17,7 @@ namespace ShatteredIllusion.Common.TileMerging
             TileMergeRegistry.RegisterMerge(dirt, stone);
         }
 
-        // Leaving or switching worlds: stored neighbor masks belong to the old world's tiles.
+        // Cached masks belong to the old world's tiles.
         public override void ClearWorld()
         {
             TileMergeCache.Clear();

@@ -9,10 +9,9 @@ using ShatteredIllusion.Common.Systems;
 
 namespace ShatteredIllusion.Common.Utilities
 {
-    // SpriteBatch helpers. World-space overloads subtract Main.screenPosition for you.
+    //imma keep this a bean i want sure to or not to mobe this to the util directory
     public static class DrawUtils
     {
-        // ---- batch state switching ----
 
         // using (DrawUtils.Additive(sb)) { ...draw glows... }   // ends the current batch, begins additive, restores on dispose
         public static BatchScope Additive(SpriteBatch sb) => new BatchScope(sb, BlendState.Additive);
@@ -42,15 +41,13 @@ namespace ShatteredIllusion.Common.Utilities
             }
         }
 
-        // ---- textures ----
 
         public static Texture2D Pixel => TextureAssets.MagicPixel.Value;
 
-        // Load a texture by mod path once and keep it ("Content/Foo/Bar" under ShatteredIllusion).
         public static Texture2D Tex(string modPath) =>
             ModContent.Request<Texture2D>("ShatteredIllusion/" + modPath, AssetRequestMode.ImmediateLoad).Value;
 
-        // ---- primitives (all WORLD space) ----
+        // primitives (all WORLD space btw) 
 
         public static void Line(SpriteBatch sb, Vector2 a, Vector2 b, Color color, float thickness = 2f)
         {
@@ -82,7 +79,7 @@ namespace ShatteredIllusion.Common.Utilities
             }
         }
 
-        // Pie-slice outline for cone telegraphs: two edges plus the arc.
+        // cone telegraphs
         public static void ConeOutline(SpriteBatch sb, Vector2 origin, Vector2 dir, float halfAngle, float range, Color color, float thickness = 2f, int segments = 16)
         {
             float baseAngle = dir.ToRotation();
@@ -109,14 +106,13 @@ namespace ShatteredIllusion.Common.Utilities
             }
         }
 
-        // Soft glow (WeaponFX.SoftGlow) in WORLD space. diameter in pixels. Pass an additive color (alpha 0) inside an Additive scope.
+        // Soft glow (WeaponFX.SoftGlow) much MUCH better than those pesky Glow_89 
         public static void Glow(SpriteBatch sb, Vector2 world, Color color, float diameter)
         {
             Texture2D tex = WeaponFX.SoftGlow;
             sb.Draw(tex, world - Main.screenPosition, null, color, 0f, tex.Size() * 0.5f, diameter / tex.Width, SpriteEffects.None, 0f);
         }
 
-        // ---- entity drawing ----
 
         // Draw an arbitrary texture centered at a world position.
         public static void Centered(SpriteBatch sb, Texture2D tex, Vector2 world, Color color, float rotation = 0f, float scale = 1f,
@@ -126,7 +122,7 @@ namespace ShatteredIllusion.Common.Utilities
             sb.Draw(tex, world - Main.screenPosition, frame, color, rotation, origin, scale, fx, 0f);
         }
 
-        // Ghosted copies along a projectile's oldPos (needs TrailCacheLength + TrailingMode set in SetStaticDefaults).
+        //Look at the name durrrr but this is for projectiles
         public static void Afterimages(SpriteBatch sb, Projectile p, Texture2D tex, Color color, float startOpacity = 0.6f, bool shrink = true)
         {
             Vector2 origin = tex.Size() * 0.5f;
@@ -142,7 +138,7 @@ namespace ShatteredIllusion.Common.Utilities
             }
         }
 
-        // Same for NPCs (needs NPCID.Sets.TrailCacheLength).
+        // NPC afterimages, I really need to sort this whole thing out ngl
         public static void Afterimages(SpriteBatch sb, NPC npc, Texture2D tex, Color color, Rectangle? frame = null, float startOpacity = 0.5f)
         {
             Vector2 origin = frame.HasValue ? frame.Value.Size() * 0.5f : tex.Size() * 0.5f;
@@ -157,12 +153,7 @@ namespace ShatteredIllusion.Common.Utilities
             }
         }
 
-        // ---- color ----
-
-        // Premultiplied "adds light" color: alpha 0 with the given opacity folded into RGB.
         public static Color Glowing(Color c, float opacity = 1f) => WeaponFX.Additive(c, opacity);
-
-        // Evenly blend through a list of colors with t in 0..1.
         public static Color Gradient(float t, params Color[] stops)
         {
             if (stops.Length == 0) return Color.White;

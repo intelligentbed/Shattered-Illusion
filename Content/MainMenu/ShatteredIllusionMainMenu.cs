@@ -8,7 +8,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace ShatteredIllusion.Assets.MainMenu
+namespace ShatteredIllusion.Content.MainMenu
 {
     public class ShatteredIllusionMainMenu : ModMenu
     {

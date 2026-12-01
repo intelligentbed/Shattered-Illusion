@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using System;
 using Terraria;
 
-namespace ShatteredIllusion.Assets.MainMenu
+namespace ShatteredIllusion.Content.MainMenu
 {
     /// <summary>
     /// Provides defensive SpriteBatch state helpers and screen-size helpers for menu drawing.
