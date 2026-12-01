@@ -6,46 +6,17 @@ using ShatteredIllusion.Common.Systems;
 
 namespace ShatteredIllusion.Common.GUI.JournalUI
 {
-    /// <summary>
-    /// THE ONE FILE YOU EDIT TO CHANGE THE JOURNAL'S STRUCTURE.
-    ///
-    /// Add a page:      add  .Page("MyPage")  to a chapter, then write its text in the hjson (below).
-    /// Remove a page:   delete its .Page(...) line. (Leftover hjson text is simply ignored.)
-    /// Add a chapter:   j.Chapter("MyChapter").Page("First").Page("Second");
-    /// Reorder:         move the lines. Page numbers, the table of contents and spreads update themselves.
-    ///
-    /// LOCKING (all of these are one-liners):
-    ///   .Page("Id", p => NPC.downedBoss1)          page opens once the condition is true
-    ///   .Page("Id", someUnlock)                    page opens when a shared, named unlock opens
-    ///   j.Chapter("Id", p => NPC.downedBoss1)      whole chapter locked (its title shows as ??? in the contents)
-    ///   [[UnlockId]] at the start of a paragraph   only that paragraph is locked (in the hjson body text)
-    ///   Manual unlock: j.Unlock("Id") then, from anywhere on the client, JournalPlayer.Local.Unlock("Id");
-    ///
-    /// LOCALIZATION (Localization/en-US_Mods.ShatteredIllusion.Journal.hjson), under Mods.ShatteredIllusion.Journal:
-    ///   Chapters.[Chapter].Title                    chapter name (contents page + default page heading)
-    ///   Chapters.[Chapter].Pages.[Page].Body        page text. Blank line = paragraph break
-    ///   Chapters.[Chapter].Pages.[Page].Title       optional heading (defaults to the chapter name)
-    ///   Chapters.[Chapter].Pages.[Page].LockedHint  optional "how to unlock" text shown on the locked page
-    ///   Unlocks.[UnlockId].Hint                     optional hint shared by everything behind that unlock
-    ///
-    /// Locked pages can still be turned to, but they are blank (hovering one shows its hint). When something unlocks,
-    /// the player gets a toast and the journal button glows. The next time they look at that page it "remembers":
-    /// a warm haze rises and the letters surface one by one, ghosted and drifting into focus (once per page).
-    /// Pages keep their unlock state per player. Test with  /journal unlock Id  |  /journal lock Id  |  /journal reset
-    /// </summary>
+
     internal static class JournalContent
     {
         public static void Define(JournalBuilder j)
         {
-            // ---- Shared, named unlocks ----
             JournalUnlock kingSlime = j.Unlock("KingSlime", p => NPC.downedSlimeKing);
             JournalUnlock alan = j.Unlock("alan", p => DownedSystem.downedGreatAntlionCharger);
             JournalUnlock secretWord = j.Unlock("SecretWord");
 
-            // A town NPC's page opens once they are in the world (or you've rescued them).
             Func<int, Func<bool>, Func<Player, bool>> town = (npc, saved) => p => NPC.AnyNPCs(npc) || (saved != null && saved());
 
-            // ---- Chapters ----
             j.Chapter("HowToRead")
                 .Page("Hello")
                 .Page("Controls");

@@ -21,7 +21,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
     {
         private const string TexturePath = "ShatteredIllusion/Assets/UI/Journal_UI";
 
-        // TODO: ACTUALLY MAKE THE SYMBOL IMAGE
+        // TODO: actually draw the symbol. Until then the cover shows a spinning ring and we all pretend that's the plan.
         private const string SymbolTexturePath = "ShatteredIllusion/Assets/UI/Journal_Symbol";
 
         private static readonly SoundStyle PageTurnSound = new SoundStyle("ShatteredIllusion/Sounds/Journal/JournalPageTurn")
@@ -29,7 +29,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             PitchVariance = 0.12f
         };
 
-        // ---- Layout (texture-space pixels, multiplied by Scale). Tune these to match your art. ----
+        // Layout (texture-space pixels, multiplied by Scale). Tune these to match your art.
         // Measured from the new open-book sprite (586 x 416). If the PNG's real size differs, change these two.
         private const float Scale = 1.5f;
         private const float TextureWidth = 586f;
@@ -40,7 +40,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
         private const float LeftPageX = 40f;
         private const float RightPageX = 322f;
         private const float PageTextTop = 48f;
-        private const float PageTextWidth = 225f;   // wrap width, measured in pixels (replaces the old 40-char limit)
+        private const float PageTextWidth = 225f;   // wrap width in pixels, not characters
 
         // Paper area used by the turning leaf (texture px), measured from the sprite.
         private const float LeafInnerOffset = 5f;   // gap from spine center to the paper's inner edge
@@ -54,16 +54,16 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
         private const int LeafStrips = 28;                // vertical slices used to follow the curved edges
 
         // Flip to true to draw outlines of the text columns and paper area for lining up against the art.
+        // Leave it off unless you enjoy neon green boxes.
         private static readonly bool DebugLayout = false;
 
-        // ---- Text ----
         private const float TitleScale = 1.0f;
         private const float PageTextScale = 0.8f;
         private const float PageLineHeight = 22f;
         private const float TocLineHeight = 24f;
         private static readonly Color PageTextColor = new Color(112, 42, 64);   // wine, reads well on the peach paper
         private static readonly Color TitleColor = new Color(84, 24, 48);
-        private static readonly Color HoverGold = new Color(214, 48, 102);      // hover accent (crimson, matches the spine)
+        private static readonly Color HoverGold = new Color(214, 48, 102);      // hover accent, crimson to match the spine. Still named HoverGold; renaming it is a future problem
         private static readonly Color LeafPaperColor = new Color(246, 224, 208); // color of the turning page's blank back
         private static readonly Color GlowColor = new Color(255, 100, 150);     // lamp glow / aura behind the book
 
@@ -71,7 +71,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
         private const int CoverPageIndex = -1; // -1 indicates the cover spread
 
         private const int MaxPageLines = 15;      // body lines that fit under the heading; extra lines are clipped (and logged)
-        private const float TocTop = 46f;          // y offset of the first contents entry under the page top
+        private const float TocTop = 46f;          // y offset of the first contents entry below the page top (plain pixels, not multiplied by Scale)
 
         // Light paper wants a faint drop shadow rather than a dark outline.
         private static readonly Point[] OutlineOffsets =
@@ -103,10 +103,10 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
         private readonly List<Rectangle> _tocEntryBounds = new List<Rectangle>();
         private readonly List<int> _tocEntryChapter = new List<int>();   // chapter index for each bounds entry (scrolling shifts them)
         private int _tocScroll;
-        private float _clock;                                            // seconds the book has been open; drives all journal animations
+        private float _clock;                                            // accumulates while the book is open; the "New" tag pulse runs off it
         private string _hoverHint;                                       // tooltip for a locked paragraph under the cursor
         private float _spineX;
-        private float _fit = 1f;   // extra uniform scale so the whole book fits any screen size / aspect ratio
+        private float _fit = 1f;   
 
         public JournalPanel()
         {
@@ -158,9 +158,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             float designWidth = TextureWidth * Scale;
             float designHeight = TextureHeight * Scale;
 
-            // Stay clear of whichever letterbox bars are larger: the journal's own, or a boss/cutscene's
-            // (Cinema draws its bars on top of all UI, so they would otherwise clip the book's edges).
-            // The journal's target height is used rather than its animated height so the book doesn't resize while opening.
             float bar = Math.Max(JournalBackdrop.TargetBarHeight(uiWidth, uiHeight), Cinema.CurrentLetterboxHeight());
             float usableHeight = Math.Max(1f, uiHeight - 2f * bar);
 
@@ -171,6 +168,8 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             _fit = MathHelper.Clamp(fit, 0.25f, 1.5f);
         }
 
+        // Only undoes _fit. The open animation's tilt, rise and zoom are ignored, which is fine because
+        // nothing is clickable until the book has nearly finished opening.
         private Vector2 ToDesignSpace(Vector2 uiPoint)
         {
             Vector2 center = GetDimensions().Center();
@@ -255,8 +254,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             }
         }
 
-        // ------------------------------------------------------------------ navigation
-
         private bool TryHandleTocClick(Vector2 mousePosition)
         {
             Point mousePoint = new Point((int)mousePosition.X, (int)mousePosition.Y);
@@ -281,7 +278,9 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                 return;
             }
 
+            // Spreads always start on an even page, so snap to the left page of whichever spread holds the target.
             int target = targetPageIndex - (targetPageIndex % 2);
+            // Last valid left page. With an odd page count the final spread has a lone left page.
             int maxStart = pageCount % 2 == 0 ? pageCount - 2 : pageCount - 1;
             target = Math.Clamp(target, 0, maxStart);
 
@@ -333,8 +332,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             SoundEngine.PlaySound(PageTurnSound);
         }
 
-        // ------------------------------------------------------------------ drawing
-
         public override void Draw(SpriteBatch spriteBatch)
         {
             if (!_isOpen || _texture == null)
@@ -353,12 +350,13 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             _spineX = d.X + SpineCenterX * Scale;
             Vector2 center = d.Center();
 
-            // The book rises from below with a slight tilt and a small overshoot, like it's being set on a desk.
-            // _fit scales the whole book to the screen; everything inside is still laid out in design space.
+            // The book rises into place with a slight tilt and a small overshoot on the zoom.
+            // _fit scales the whole book to the scree
             float zoom = MathHelper.Lerp(0.82f, 1f, JournalGfx.EaseOutBack(p)) * _fit;
             float tilt = (1f - eased) * -0.06f;
             float rise = (1f - eased) * (Main.screenHeight / Main.UIScale) * 0.25f;
 
+            // Rotate and scale around the book's center, move it back (plus the rise offset), then apply the normal UI scale.
             Matrix transform =
                 Matrix.CreateTranslation(-center.X, -center.Y, 0f) *
                 Matrix.CreateRotationZ(tilt) *
@@ -366,12 +364,14 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                 Matrix.CreateTranslation(center.X, center.Y + rise, 0f) *
                 Main.UIScaleMatrix;
 
+            // Restart the batch with the book's transform on it.
             spriteBatch.End();
             spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.SamplerStateForCursor,
                 DepthStencilState.None, RasterizerState.CullCounterClockwise, null, transform);
 
             DrawBook(spriteBatch, d);
 
+            // Put the batch back the way the rest of the UI expects it.
             spriteBatch.End();
             spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.SamplerStateForCursor,
                 DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.UIScaleMatrix);
@@ -387,16 +387,14 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                 new Rectangle((int)(d.X - d.Width * 0.08f), (int)(d.Y + d.Height * 0.8f), (int)(d.Width * 1.16f), (int)(d.Height * 0.32f)),
                 Color.Black * (0.55f * _alpha));
 
-            // Warm lamp glow behind the book.
             float pulse = 0.85f + 0.15f * (float)Math.Sin(time * 1.7f);
             sb.Draw(JournalGfx.Soft,
                 new Rectangle((int)(d.X - d.Width * 0.25f), (int)(d.Y - d.Height * 0.3f), (int)(d.Width * 1.5f), (int)(d.Height * 1.6f)),
                 GlowColor * (0.22f * pulse * _alpha));
 
-            // The book itself.
             sb.Draw(_texture.Value, d.Position(), null, Color.White * _alpha, 0f, Vector2.Zero, Scale, SpriteEffects.None, 0f);
 
-            // Mouse info (UI-space).
+            // Mouse position in design space, so it can be compared against the unscaled layout rects.
             Vector2 mouse = ToDesignSpace(UserInterface.ActiveInstance.MousePosition);
             Point mousePoint = new Point((int)mouse.X, (int)mouse.Y);
             bool hoverBook = interactive && d.ToRectangle().Contains(mousePoint);
@@ -405,6 +403,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             bool canForward = _leftPageIndex == CoverPageIndex ? pageCount > 0 : _leftPageIndex + 2 < pageCount;
             bool canBack = _leftPageIndex != CoverPageIndex;
 
+            // Edge glows only light up on a side that can actually turn.
             _hoverRight = MathHelper.Lerp(_hoverRight, hoverBook && onRight && canForward ? 1f : 0f, 0.2f);
             _hoverLeft = MathHelper.Lerp(_hoverLeft, hoverBook && !onRight && canBack ? 1f : 0f, 0.2f);
 
@@ -417,6 +416,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                 DrawDebugLayout(sb, d);
             }
 
+            // A locked-paragraph hint wins; otherwise describe what a click here would do.
             if (hoverBook)
             {
                 Main.hoverItemName = _hoverHint ?? (_leftPageIndex == CoverPageIndex
@@ -428,6 +428,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
         private void DrawEdgeGlows(SpriteBatch sb, CalculatedStyle d)
         {
             float top = d.Y + PaperTop * Scale;
+            // The 50 trims the glow to about y=318, since the outer corner of the paper curves up to around 320 (same rounding as DrawLeaf).
             int height = (int)((PaperBottomAtOuter - 50f - PaperTop) * Scale);
             int glowWidth = (int)(36f * Scale);
 
@@ -459,6 +460,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
 
             float f = JournalGfx.EaseInOutSine(MathHelper.Clamp(_flipT, 0f, 1f));
             float u = f * MathHelper.Pi;
+            // xs is the leaf's horizontal squash: 1 lying flat, 0 when it's edge-on at the midpoint of the turn.
             float xs = Math.Abs((float)Math.Cos(u));
             bool firstHalf = f < 0.5f;
             bool forward = _flipDir > 0;
@@ -496,6 +498,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                 float dist0 = innerOffset * xs + outerWidth * t0 * xs;
                 float dist1 = innerOffset * xs + outerWidth * t1 * xs;
                 float xStart = onRight ? _spineX + dist0 : _spineX - dist1;
+                // The +1 overlaps neighboring strips so int rounding doesn't leave hairline gaps.
                 int w = Math.Max(1, (int)Math.Ceiling(dist1 - dist0) + 1);
 
                 // Bottom edge slopes roughly linearly from the spine out, with the outer corner rounded off.
@@ -570,8 +573,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             sb.Draw(pixel, new Rectangle((int)_spineX, (int)d.Y, 1, (int)d.Height), Color.Yellow);
         }
 
-        // ------------------------------------------------------------------ page sides
-
         private void DrawSide(SpriteBatch sb, CalculatedStyle d, int spread, bool right, float xs, bool interactive, Vector2 mouse)
         {
             _currentXs = xs;
@@ -628,6 +629,8 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             else
             {
                 // Placeholder emblem until the real symbol art exists: a slowly turning ring.
+                // It only spins while the page is flat. SpriteBatch scales before it rotates, so a spinning ring
+                // would squash along its own axis during a flip instead of along screen x.
                 Texture2D ring = JournalGfx.Ring;
                 float rotation = xs >= 0.99f ? time * 0.25f : 0f;
                 Vector2 scale = new Vector2(symbolSize * xs / ring.Width, symbolSize / ring.Height);
@@ -670,6 +673,8 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             Point mousePoint = new Point((int)mouse.X, (int)mouse.Y);
             _tocEntryChapter.Clear();
 
+            // First pass: record click rects and find the hovered entry. Drawing waits for the second pass
+            // so the hover easing is already up to date.
             for (int i = first; i < last; i++)
             {
                 Rectangle bounds = new Rectangle((int)rightX, (int)entryY, (int)textWidth, (int)TocLineHeight);
@@ -707,6 +712,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             {
                 JournalChapter chapter = chapters[i];
                 float h = _tocHover[i];
+                // A chapter with every page still locked hides its real title.
                 bool sealedChapter = chapter.Pages.All(p => jp.StateOf(p) == JournalState.Locked);
                 bool news = jp.ChapterHasNews(chapter);
                 string label = "- " + (sealedChapter ? JournalText.Ui("LockedChapter") : JournalText.ChapterTitle(chapter));
@@ -725,7 +731,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
 
                 if (news)
                 {
-                    // Pulsing gold tag on chapters with something freshly unlocked.
+                    // Pulsing "New" tag with a warm glow on chapters with something freshly unlocked.
                     string tag = JournalText.Ui("New");
                     float pulse = 0.65f + 0.35f * (float)Math.Sin(_clock * 5f);
                     float tagWidth = font.MeasureString(tag).X * 0.6f;
@@ -739,7 +745,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                 entryY += TocLineHeight;
             }
 
-            // Scroll cues when the list is longer than the page.
+            // Scroll cues when the list is longer than the page. Yes, they're a caret and a lowercase v.
             if (chapters.Length > capacity)
             {
                 if (first > 0)
@@ -753,15 +759,14 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             }
         }
 
-        // ------------------------------------------------------------------ text helpers
-
-        // Maps an unscaled x/y to where it sits when the page is squashed toward the spine by xs.
-        // Uses the squash factor of the side currently being drawn (set at the top of each DrawSide/DrawCover* call).
+        // Maps an unscaled x/y to where it sits when the page is squashed toward the spine. Only x moves.
+        // Uses _currentXs, which DrawSide sets before drawing each page, so it's only meaningful inside the page-drawing methods.
         private Vector2 MapX(float x, float y)
         {
             return new Vector2(_spineX + (x - _spineX) * _currentXs, y);
         }
 
+        // Written by DrawSide, read by MapX. Not pretty, but beats passing xs through every helper.
         private float _currentXs = 1f;
 
         private void DrawText(SpriteBatch sb, string text, Vector2 mappedPos, Color color, float scale, float xs, float fade = 1f)
@@ -773,6 +778,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
 
             DynamicSpriteFont font = FontAssets.MouseText.Value;
             Vector2 s = new Vector2(scale * xs, scale);
+            // Faint shadow first, then the text on top. The shadow's x offset squashes with the page so it doesn't drift off mid-flip.
             Color outline = new Color(90, 30, 50) * (0.22f * _alpha * fade);
 
             for (int i = 0; i < OutlineOffsets.Length; i++)
@@ -787,6 +793,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
         private void DrawCenteredText(SpriteBatch sb, string text, float centerX, float y, float scale, float xs, Color color)
         {
             DynamicSpriteFont font = FontAssets.MouseText.Value;
+            // Center using the unsquashed width, then let MapX squash the position so the text stays centered as the page turns.
             float width = font.MeasureString(text).X * scale;
             DrawText(sb, text, MapX(centerX - width * 0.5f, y), color, scale, xs);
         }

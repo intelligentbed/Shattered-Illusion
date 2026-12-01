@@ -7,19 +7,14 @@ using Terraria.GameContent;
 
 namespace ShatteredIllusion.Common.Cutscenes
 {
-    /// <summary>
-    /// Shared animated title renderer for boss cutscenes and Cinema title cards.
-    /// Minimal layout: no frames or shapes, the animation does the work.
-    /// </summary>
     public static class CutsceneTitleRenderer
     {
-        // true = centered, false = left aligned.
         private const bool CenterAligned = true;
 
         private const float MaxScale = 1.6f;
         private const float MaxWidthFraction = 0.55f;
 
-        // Letters start tight and breathe outward as they land, then keep drifting very slowly.
+        // the letters start close and then they sloly release out something like the Boss titles mod for calamity
         private const float TrackingStart = 1f;
         private const float TrackingSettled = 11f;
         private const float TrackingDriftPerTick = 0.02f;
@@ -81,7 +76,7 @@ namespace ShatteredIllusion.Common.Cutscenes
 
             float elapsed = timer - titleStart;
 
-            // ---- measure title ----
+            // measures the titkle 
             float[] widths = new float[title.Length];
             float rawWidth = 0f;
             for (int i = 0; i < title.Length; i++)
@@ -93,12 +88,12 @@ namespace ShatteredIllusion.Common.Cutscenes
             int gaps = Math.Max(0, title.Length - 1);
             float maxTracking = TrackingSettled + TrackingDriftMax;
 
-            // Fit using the widest the title will ever get so it never outgrows the screen.
+            // adjusts the scale so that the title fits within the screen width 
             float scale = rawWidth > 0f
                 ? Math.Min(MaxScale, (width * MaxWidthFraction - maxTracking * gaps) / rawWidth)
                 : MaxScale;
-            // Also bound by height so short screens (16:10, 4:3, 720p) don't get a title taller than its slot,
-            // and ultrawide (wide but not tall) doesn't stretch it past what the height can hold.
+            // Also bound by height so short screens (16:10, 4:3, 720p) don't get a title taller than its slot
+            // and ultrawide doesn't pull it past what the height can hold (cue inflation joke pryocyinal) 
             float k = MathHelper.Clamp(height / 1080f, 0.6f, 1.6f);
             float heightCap = height * 0.16f / Math.Max(1f, titleFont.MeasureString("A").Y);
             scale = Math.Max(Math.Min(scale, heightCap), 0.3f);
@@ -113,7 +108,7 @@ namespace ShatteredIllusion.Common.Cutscenes
             float subtitleWidth = SubtitleWidth(subtitleFont, subtitle);
             float blockWidth = Math.Max(titleWidth, subtitleWidth);
 
-            // ---- layout ----
+            //layout
             float barHeight = height * BarFraction;
             float bottom = height - barHeight - 56f * k;
             float subtitleTop = bottom - subtitleHeight;
@@ -121,7 +116,7 @@ namespace ShatteredIllusion.Common.Cutscenes
 
             float cx = CenterAligned ? width * 0.5f : width * 0.08f + blockWidth * 0.5f;
 
-            // ---- soft backdrop so text stays readable on bright scenes ----
+            // backdrop so text stays somewhat readable
             float backdropAlpha = Ease(elapsed / 16f) * globalAlpha;
             if (backdropAlpha > 0.01f)
             {
@@ -135,7 +130,7 @@ namespace ShatteredIllusion.Common.Cutscenes
                     Color.White * backdropAlpha);
             }
 
-            // ---- title letters ----
+            // letters
             int titleEnd = (int)(titleStart + title.Length * LetterStagger);
             float titleX = cx - titleWidth * 0.5f;
             float x = titleX;
@@ -152,7 +147,7 @@ namespace ShatteredIllusion.Common.Cutscenes
                     float y = titleTop + (1f - letterAlpha) * 20f;
                     Vector2 pos = new Vector2(x, y);
 
-                    // Red / cyan split that converges into the letter as it settles.
+                    // converts the letter into two halves that fly apart and fade out
                     float splitT = MathHelper.Clamp((timer - titleStart - i * LetterStagger) / SplitTicks, 0f, 1f);
                     float split = 1f - Ease(splitT);
                     if (split > 0.01f)
@@ -164,7 +159,7 @@ namespace ShatteredIllusion.Common.Cutscenes
                         spriteBatch.DrawString(titleFont, s, pos + new Vector2(off, 0f), Additive(SplitCool, splitStrength), 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
                     }
 
-                    // Halo: flares as the letter lands, then settles to a faint glow that slowly breathes.
+                    // the letter has a soft glow that pulses and breathes, with a wider halo behind it
                     float flash = (float)Math.Sin(MathHelper.Clamp(t, 0f, 1f) * MathHelper.Pi);
                     float breathe = 0.5f + 0.5f * (float)Math.Sin(timer * 0.06f + i * 0.45f);
                     float glow = (0.07f + 0.05f * breathe + 0.30f * flash) * a;
@@ -215,7 +210,7 @@ namespace ShatteredIllusion.Common.Cutscenes
                 x += widths[i] * scale + tracking;
             }
 
-            // ---- subtitle: types in letter by letter ----
+            // subtitle they draw in a similar way to the title but with less effects and no split
             if (subtitle.Length == 0)
                 return;
 

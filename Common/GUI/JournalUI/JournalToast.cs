@@ -18,6 +18,12 @@ using ReLogic.Graphics;
 
 namespace ShatteredIllusion.Common.GUI.JournalUI
 {
+
+    // apparently these are called toasts ?????? like WHO THOUGHT OF THGESE NAMES 
+    // - bed 4 months later
+    // also why isnt there comments??? 
+    
+    //todo: Make comments that i deleted for some reason
     internal static class JournalToast
     {
         private const float HazeRise = 0.7f;

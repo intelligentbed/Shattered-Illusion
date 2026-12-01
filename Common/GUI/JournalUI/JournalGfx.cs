@@ -5,11 +5,7 @@ using Terraria;
 
 namespace ShatteredIllusion.Common.GUI.JournalUI
 {
-    /// <summary>
-    /// Procedurally generated textures (glow, ring, vignette, gradient) and easing helpers
-    /// so the journal needs no extra art assets for its cinematic effects.
-    /// All textures are premultiplied-alpha, so tint them with Color * alpha.
-    /// </summary>
+
     internal static class JournalGfx
     {
         public static Texture2D Soft;      // soft radial blob (white)

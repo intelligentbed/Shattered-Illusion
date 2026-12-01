@@ -16,6 +16,7 @@ namespace ShatteredIllusion.Common.Cutscenes
 {
     public class CutsceneData
     {
+        //why is this a seperate file????/
         public string TitleKey = "Mods.ShatteredIllusion.Cutscenes.Unknown.Title";
         public int TotalTicks = 220;
         public int IntroTicks = 45;

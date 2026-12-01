@@ -18,10 +18,7 @@ using ReLogic.Graphics;
 
 namespace ShatteredIllusion.Common.GUI.JournalUI
 {
-    /// <summary>
-    /// Full-screen cinematic backdrop: dimmer, vignette, letterbox bars and drifting dust motes.
-    /// Vignette, bars and motes follow the player's cinematic config toggles; the dimmer always shows.
-    /// </summary>
+//supoer doom of dOOM DOOM DOOKIMD DODISJFJIOoidJFDSFJOIDFOSIJ
     internal class CinematicOverlay : UIElement
     {
         private const float MaxDarkenAlpha = 0.55f;

@@ -15,6 +15,7 @@ namespace ShatteredIllusion.Common.TileMerging
 
             TileMergeRegistry.RegisterMerge(sand, dirt);
             TileMergeRegistry.RegisterMerge(dirt, stone);
+            TileMergeRegistry.RegisterMerge(sand, stone);
         }
 
         // Cached masks belong to the old world's tiles.

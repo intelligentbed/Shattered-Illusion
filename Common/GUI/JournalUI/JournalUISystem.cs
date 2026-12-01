@@ -47,7 +47,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             }
         }
 
-        // Localization is loaded by now: log the exact key of anything the journal expects but can't find.
+        // log bnog hog chog
         public override void PostSetupContent()
         {
             if (Main.dedServ)
@@ -76,7 +76,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
 
         public override void OnWorldLoad()
         {
-            // Unlock polling waits a moment after this so synced world flags (boss kills etc.) have arrived.
+            // The journal tracks when the player entered the world, so it can show a "new content" toast for any pages that were added since the last time they played.
             JournalPlayer.WorldEnterTick = Main.GameUpdateCount;
         }
 

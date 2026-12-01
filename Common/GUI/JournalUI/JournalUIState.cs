@@ -33,7 +33,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
         private bool _openTarget;
         private float _progress;
 
-        // Used to re-layout the UI when the window size or UI scale changes.
         private int _lastScreenWidth = -1;
         private int _lastScreenHeight = -1;
         private float _lastUIScale = -1f;
@@ -43,7 +42,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
         public override void OnInitialize()
         {
             _overlay = new CinematicOverlay();
-            // Clicking the dimmed backdrop closes the book.
+            // Clicking the overlay closes the journal if it's fully open.
             _overlay.Clicked += () =>
             {
                 if (_progress >= 0.9f)
@@ -53,7 +52,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             };
             Append(_overlay);
 
-            // The panel stays centered; the slide / tilt / zoom animation is applied when it draws.
+            // The panel stays centered applys the animations when called
             JournalPanel = new JournalPanel();
             JournalPanel.HAlign = 0.5f;
             JournalPanel.VAlign = 0.5f;
@@ -113,7 +112,8 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
 
         public override void Update(GameTime gameTime)
         {
-            // The state caches its size; without this the panel can sit off-center after a resolution change.
+            // I didnt catch this but bored bought it up
+            // what this does is it caches its size without this the panel can sit off-center after a resolution change
             if (Main.screenWidth != _lastScreenWidth || Main.screenHeight != _lastScreenHeight || Main.UIScale != _lastUIScale)
             {
                 _lastScreenWidth = Main.screenWidth;

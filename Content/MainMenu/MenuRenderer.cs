@@ -81,20 +81,22 @@ namespace ShatteredIllusion.Content.MainMenu
     // Draws the buttons and footer, and owns the hover and idle-bob visuals.
     internal sealed class MenuRenderer
     {
-        private const string UnderlineReferenceGlyphs = "AEIOUXY";
-
         private const float SlideDistance = 140f;
 
         // Hover and animation. Smoothing rates are per second so they match at any frame rate.
         private const float HoverSmoothing = 14f;
         private const float HoverScale = 1.08f;
-        private const float HoverThresholdForUnderline = 0.02f;
+        private const float HoverThreshold = 0.02f;
         private const float FooterScale = 0.42f;
 
-        // Hover glow, drawn as stacked rectangles that get bigger and fainter outward.
-        private const int GlowLayers = 4;
-        private const float GlowMaxAlpha = 0.24f;
-        private const float GlowMaxPad = 16f;
+        // Hover aura: soft glow behind the text plus a halo of offset text copies.
+        private const float AuraPulseSpeed = 3.5f;
+        private const float AuraOuterAlpha = 0.45f;
+        private const float AuraCoreAlpha = 0.12f;
+        private const float HaloAlpha = 0.35f;
+        private const float HaloRadius = 2f;
+        private static readonly Vector2 AuraOuterPad = new(170f, 80f);
+        private static readonly Vector2 AuraCorePad = new(60f, 28f);
 
         // Small idle movement. Positions are rounded to whole pixels, so the amplitude is
         // large enough to step visibly instead of flickering.
@@ -102,12 +104,41 @@ namespace ShatteredIllusion.Content.MainMenu
         private const float IdleBobSpeed = 1.15f;
         private const float BobFadeRate = 6f;
 
+        private static Texture2D? _auraTexture;
+
         private readonly MenuAnimation _animation;
         private readonly MenuInput _input;
 
         private float _themeSwitchHover;
         private float _bobAmount = 1f;
         private string? _versionText;
+
+        // Soft white radial falloff, premultiplied so it works with AlphaBlend.
+        private static Texture2D AuraTexture
+        {
+            get
+            {
+                if (_auraTexture != null)
+                    return _auraTexture;
+
+                const int size = 128;
+                Color[] data = new Color[size * size];
+                for (int y = 0; y < size; y++)
+                {
+                    for (int x = 0; x < size; x++)
+                    {
+                        float dx = (x + 0.5f) / size * 2f - 1f;
+                        float dy = (y + 0.5f) / size * 2f - 1f;
+                        float t = MathHelper.Clamp(1f - MathF.Sqrt(dx * dx + dy * dy), 0f, 1f);
+                        data[y * size + x] = Color.White * (t * t);
+                    }
+                }
+
+                _auraTexture = new Texture2D(Main.instance.GraphicsDevice, size, size);
+                _auraTexture.SetData(data);
+                return _auraTexture;
+            }
+        }
 
         public MenuRenderer(MenuAnimation animation, MenuInput input)
         {
@@ -227,11 +258,8 @@ namespace ShatteredIllusion.Content.MainMenu
 
                 // While exiting, only the selected button keeps its highlight.
                 bool showHighlight = !_animation.Exiting || i == _animation.SelectedIndex;
-                if (showHighlight && button.Hover > HoverThresholdForUnderline)
-                {
-                    DrawHoverGlow(spriteBatch, position, scaledSize, button.Hover * visibility);
-                    DrawUnderline(spriteBatch, position, font, scaledSize, button.Hover * visibility, scale);
-                }
+                if (showHighlight && button.Hover > HoverThreshold)
+                    DrawAura(spriteBatch, font, button.Label, position, scaledSize, button.Hover * visibility, scale);
 
                 ChatManager.DrawColorCodedStringWithShadow(
                     spriteBatch,
@@ -245,40 +273,40 @@ namespace ShatteredIllusion.Content.MainMenu
             }
         }
 
-        // Draws the glow behind a highlighted button as stacked rectangles, bigger and fainter outward.
-        private static void DrawHoverGlow(SpriteBatch spriteBatch, Vector2 position, Vector2 textSize, float alpha)
+        // Soft pulsing aura behind the text, plus a colored halo of offset text copies.
+        private static void DrawAura(SpriteBatch spriteBatch, DynamicSpriteFont font, string label, Vector2 position, Vector2 textSize, float alpha, float scale)
         {
             if (alpha <= 0f)
                 return;
 
-            float layerAlpha = GlowMaxAlpha / GlowLayers * alpha;
+            float layoutScale = SpriteBatchUtil.LayoutScale;
+            float pulse = 0.85f + 0.15f * MathF.Sin(Main.GlobalTimeWrappedHourly * AuraPulseSpeed);
+            Vector2 center = position + textSize * 0.5f;
 
-            for (int layer = GlowLayers; layer >= 1; layer--)
+            // Wide colored aura, then a tighter brighter core.
+            DrawAuraBlob(spriteBatch, center, textSize + AuraOuterPad * layoutScale, Main.OurFavoriteColor * (AuraOuterAlpha * alpha * pulse));
+            DrawAuraBlob(spriteBatch, center, textSize + AuraCorePad * layoutScale, Color.White * (AuraCoreAlpha * alpha * pulse));
+
+            // Halo: the text itself drawn around its own edges.
+            float radius = HaloRadius * layoutScale;
+            Color halo = Main.OurFavoriteColor * (HaloAlpha * alpha * pulse);
+            for (int i = 0; i < 8; i++)
             {
-                float pad = GlowMaxPad * SpriteBatchUtil.LayoutScale * layer / GlowLayers;
-
-                Rectangle glowRect = new(
-                    (int)(position.X - pad),
-                    (int)(position.Y - pad * 0.5f),
-                    (int)(textSize.X + pad * 2f),
-                    (int)(textSize.Y + pad));
-
-                spriteBatch.Draw(TextureAssets.MagicPixel.Value, glowRect, Main.OurFavoriteColor * layerAlpha);
+                float angle = i * MathHelper.PiOver4;
+                Vector2 offset = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius;
+                ChatManager.DrawColorCodedString(spriteBatch, font, label, position + offset, halo, 0f, Vector2.Zero, new Vector2(scale));
             }
         }
 
-        // Draws the underline under a highlighted button.
-        private static void DrawUnderline(SpriteBatch spriteBatch, Vector2 position, DynamicSpriteFont font, Vector2 textSize, float alpha, float scale)
+        private static void DrawAuraBlob(SpriteBatch spriteBatch, Vector2 center, Vector2 size, Color color)
         {
-            float capHeight = font.MeasureString(UnderlineReferenceGlyphs).Y * scale;
+            Rectangle rect = new(
+                (int)(center.X - size.X * 0.5f),
+                (int)(center.Y - size.Y * 0.5f),
+                (int)size.X,
+                (int)size.Y);
 
-            Rectangle bar = new(
-                (int)position.X,
-                (int)(position.Y + capHeight + 2f),
-                (int)textSize.X,
-                Math.Max(2, (int)MathF.Round(2f * SpriteBatchUtil.LayoutScale)));
-
-            spriteBatch.Draw(TextureAssets.MagicPixel.Value, bar, Main.OurFavoriteColor * alpha);
+            spriteBatch.Draw(AuraTexture, rect, color);
         }
 
         // Draws the version text and theme switcher.
@@ -323,6 +351,10 @@ namespace ShatteredIllusion.Content.MainMenu
                 MathF.Round(center.X - scaledSize.X * 0.5f),
                 MathF.Round(center.Y - scaledSize.Y * 0.5f));
 
+            bool showHighlight = !_animation.Exiting || _animation.SelectedIndex == MenuButtons.ThemeSwitchIndex;
+            if (showHighlight && _themeSwitchHover > HoverThreshold)
+                DrawAura(spriteBatch, font, text, position, scaledSize, _themeSwitchHover * footerEase, scale);
+
             ChatManager.DrawColorCodedStringWithShadow(
                 spriteBatch,
                 font,
@@ -332,13 +364,6 @@ namespace ShatteredIllusion.Content.MainMenu
                 0f,
                 Vector2.Zero,
                 new Vector2(scale));
-
-            bool showHighlight = !_animation.Exiting || _animation.SelectedIndex == MenuButtons.ThemeSwitchIndex;
-            if (showHighlight && _themeSwitchHover > HoverThresholdForUnderline)
-            {
-                Rectangle bar = new(hitbox.X, hitbox.Bottom + 1, hitbox.Width, 1);
-                spriteBatch.Draw(TextureAssets.MagicPixel.Value, bar, Main.OurFavoriteColor * (_themeSwitchHover * footerEase));
-            }
         }
     }
 }
