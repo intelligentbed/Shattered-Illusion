@@ -26,7 +26,10 @@ namespace ShatteredIllusion.Content.Particles
             float pulseSpeed = 3f + progress * 9f;
             float pulse = 0.5f + 0.5f * MathF.Sin(progress * pulseSpeed * MathF.Tau);
 
-            info.Color = info.InitialColor * (0.35f + 0.65f * pulse) * (1f - progress * 0.3f);
+            // The last few frames fade out so the ring does not pop off while still at full pulse.
+            float tail = Math.Min(1f, info.Time / 4f);
+
+            info.Color = info.InitialColor * (0.35f + 0.65f * pulse) * (1f - progress * 0.3f) * tail;
             info.Scale = info.InitialScale * (0.85f + 0.15f * pulse);
 
             info.Time--;

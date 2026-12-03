@@ -53,6 +53,7 @@ namespace ShatteredIllusion.Common.Visuals
 
         private static float letterbox, letterboxTarget;
         private static int letterboxAutoRelease;
+        private static LetterboxStyle letterboxStyle, letterboxWanted;
 
         private static float holdZoom, holdZoomTarget, punchZoom;
 
@@ -127,6 +128,9 @@ namespace ShatteredIllusion.Common.Visuals
         {
             if (on && !(Enabled && Cfg.Letterbox))
                 return;
+
+            if (on)
+                letterboxWanted = Cfg.LetterboxStyle;
 
             letterboxTarget = on ? 1f : 0f;
             letterboxAutoRelease = on ? autoReleaseFrames : 0;
@@ -236,6 +240,7 @@ namespace ShatteredIllusion.Common.Visuals
             offsetReleasing = false;
             letterbox = letterboxTarget = 0f;
             letterboxAutoRelease = 0;
+            letterboxStyle = letterboxWanted = LetterboxStyle.Classic;
             holdZoom = holdZoomTarget = punchZoom = 0f;
             focusWeight = focusTarget = 0f;
             vignette = vignetteTarget = 0f;
@@ -277,7 +282,11 @@ namespace ShatteredIllusion.Common.Visuals
                 }
             }
 
-            letterbox = MathHelper.Lerp(letterbox, letterboxTarget, 0.09f);
+            if (letterboxStyle != letterboxWanted && letterbox <= 0.005f)
+                letterboxStyle = letterboxWanted;
+
+            // A different style retracts the old bars first, so the silhouette never swaps while visible.
+            letterbox = LetterboxAdvance(letterboxStyle != letterboxWanted ? 0f : letterboxTarget);
             holdZoom = MathHelper.Lerp(holdZoom, holdZoomTarget, 0.05f);
             punchZoom *= 0.87f;
             focusWeight = MathHelper.Lerp(focusWeight, focusTarget, 0.06f);
@@ -371,9 +380,16 @@ namespace ShatteredIllusion.Common.Visuals
 
             if (letterbox > 0.005f)
             {
-                int barH = (int)(LetterboxBarHeight(w, h) * letterbox);
-                sb.Draw(px, new Rectangle(0, 0, (int)Math.Ceiling(w) + 2, barH), Color.Black);
-                sb.Draw(px, new Rectangle(0, (int)Math.Ceiling(h) - barH, (int)Math.Ceiling(w) + 2, barH + 2), Color.Black);
+                if (letterboxStyle != LetterboxStyle.Classic)
+                {
+                    DrawStyledLetterbox(sb, w, h);
+                }
+                else
+                {
+                    int barH = (int)(LetterboxBarHeight(w, h) * letterbox);
+                    sb.Draw(px, new Rectangle(0, 0, (int)Math.Ceiling(w) + 2, barH), Color.Black);
+                    sb.Draw(px, new Rectangle(0, (int)Math.Ceiling(h) - barH, (int)Math.Ceiling(w) + 2, barH + 2), Color.Black);
+                }
             }
 
             if (titleTimer > 0 && titleDuration > 0)

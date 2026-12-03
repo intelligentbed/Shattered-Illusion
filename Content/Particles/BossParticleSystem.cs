@@ -38,56 +38,42 @@ namespace ShatteredIllusion.Content.Particles
         /// <summary>Quick soft glow pops - impact flashes, charge-up finishers. Drawn above NPCs.</summary>
         public static ParticleBuffer<FlashParticle> Flashes { get; private set; }
 
+        // Per-tick effects (ground markers, telegraph segments) are recreated every tick with this duration.
+        // A particle is updated and drawn once per remaining frame, so 1 means exactly one visible copy per tick.
+        // Anything longer stacks copies and brightens additive effects.
+        public const int RefreshDuration = 1;
+
         // Never build particle buffers on the server - there's nothing to draw.
         public override bool IsLoadingEnabled(Mod mod) => !Main.dedServ;
 
         public override void OnModLoad()
         {
-            // Buffer size = how many of that particle type can exist AT ONCE
-            // before new ones stop spawning. ParticleLibrary's ParticleLimit setting
-            // divides every size below by 8 (Low), 4 (Medium) or 2 (High).
-            // SandStreaks: PhaseTransition alone keeps ~36 alive at once, so even at Low (/8) it needs 36+ with room for other effects.
+            // Buffer size = how many of that particle type can exist AT ONCE before new ones are dropped.
+            // ParticleLibrary's ParticleLimit setting (needs a reload) divides every size below by 8 (Low), 4 (Medium)
+            // or 2 (High), so the numbers are picked for the smaller settings too.
+            // A particle keeps its slot for one update after it expires, so a refreshed effect holds two slots per copy.
+            // All of these textures are smooth gradients, so they use linear filtering. Point sampling made scaled glows
+            // blocky and shrunk rings shimmer.
 
-            SandStreaks = new ParticleBuffer<SandStreakParticle>(600)
-                .SetBlendState(BlendState.Additive);
-            ParticleManagerV3.RegisterUpdatable(SandStreaks);
-            ParticleManagerV3.RegisterRenderable(Layer.BeforeNPCs, SandStreaks);
+            SandStreaks = Register<SandStreakParticle>(600, Layer.BeforeNPCs);
+            EmberBursts = Register<EmberBurstParticle>(400, Layer.BeforeNPCs);
+            Shockwaves = Register<ShockwaveRingParticle>(96, Layer.BeforeNPCs);
+            TelegraphSegments = Register<TelegraphSegmentParticle>(600, Layer.BeforeNPCs);
+            GroundWarnings = Register<GroundWarningRingParticle>(32, Layer.BeforeNPCs);
+            GroundMarkers = Register<GroundMarkerParticle>(128, Layer.BeforeNPCs);
+            ChargeCores = Register<ChargeCoreParticle>(32, Layer.BeforeNPCs);
+            Flashes = Register<FlashParticle>(64, Layer.BeforeProjectiles);
+        }
 
-            EmberBursts = new ParticleBuffer<EmberBurstParticle>(400)
-                .SetBlendState(BlendState.Additive);
-            ParticleManagerV3.RegisterUpdatable(EmberBursts);
-            ParticleManagerV3.RegisterRenderable(Layer.BeforeNPCs, EmberBursts);
+        private static ParticleBuffer<T> Register<T>(int capacity, Layer layer) where T : Behavior<ParticleInfo>, new()
+        {
+            ParticleBuffer<T> buffer = new ParticleBuffer<T>(capacity)
+                .SetBlendState(BlendState.Additive)
+                .SetSamplerState(SamplerState.LinearClamp);
 
-            Shockwaves = new ParticleBuffer<ShockwaveRingParticle>(48)
-                .SetBlendState(BlendState.Additive);
-            ParticleManagerV3.RegisterUpdatable(Shockwaves);
-            ParticleManagerV3.RegisterRenderable(Layer.BeforeNPCs, Shockwaves);
-
-
-            TelegraphSegments = new ParticleBuffer<TelegraphSegmentParticle>(600)
-                .SetBlendState(BlendState.Additive);
-            ParticleManagerV3.RegisterUpdatable(TelegraphSegments);
-            ParticleManagerV3.RegisterRenderable(Layer.BeforeNPCs, TelegraphSegments);
-
-            GroundWarnings = new ParticleBuffer<GroundWarningRingParticle>(32)
-                .SetBlendState(BlendState.Additive);
-            ParticleManagerV3.RegisterUpdatable(GroundWarnings);
-            ParticleManagerV3.RegisterRenderable(Layer.BeforeNPCs, GroundWarnings);
-
-            GroundMarkers = new ParticleBuffer<GroundMarkerParticle>(32)
-                .SetBlendState(BlendState.Additive);
-            ParticleManagerV3.RegisterUpdatable(GroundMarkers);
-            ParticleManagerV3.RegisterRenderable(Layer.BeforeNPCs, GroundMarkers);
-
-            ChargeCores = new ParticleBuffer<ChargeCoreParticle>(16)
-                .SetBlendState(BlendState.Additive);
-            ParticleManagerV3.RegisterUpdatable(ChargeCores);
-            ParticleManagerV3.RegisterRenderable(Layer.BeforeNPCs, ChargeCores);
-
-            Flashes = new ParticleBuffer<FlashParticle>(32)
-                .SetBlendState(BlendState.Additive);
-            ParticleManagerV3.RegisterUpdatable(Flashes);
-            ParticleManagerV3.RegisterRenderable(Layer.BeforeProjectiles, Flashes);
+            ParticleManagerV3.RegisterUpdatable(buffer);
+            ParticleManagerV3.RegisterRenderable(layer, buffer);
+            return buffer;
         }
     }
 }

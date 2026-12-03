@@ -421,6 +421,11 @@ Configs: {
 			Tooltip: Black bars during the transformation and the parry.
 		}
 
+		LetterboxStyle: {
+			Label: Black Bar Style
+			Tooltip: Look of the black bars. Classic is the original, Ink Sweep is brush-painted, Soft Fade is feathered, Fractured Edge is angular.
+		}
+
 		CameraZoom: {
 			Label: Camera Zoom & Focus
 			Tooltip: Slow push-ins and camera focus pulls.
@@ -443,7 +448,7 @@ Configs: {
 
 		ImpactParticles: {
 			Label: Extra Impact Particles
-			Tooltip: Shockwave rings, dash trails and speed lines.
+			Tooltip: Shockwave rings, flashes, sparks and speed lines. Attack warnings are always shown.
 		}
 
 		SlamTelegraph: {
@@ -477,7 +482,7 @@ Configs: {
 		}
 
 		EffectDensity: {
-			Tooltip: ""
+			Tooltip: How many sparks and speed lines each effect makes. Lower is lighter on slow computers.
 			Label: Effect Density
 		}
 
@@ -516,6 +521,30 @@ Configs: {
 		Left: {
 			Tooltip: ""
 			Label: Left
+		}
+
+		Tooltip: ""
+	}
+
+	LetterboxStyle: {
+		Classic: {
+			Tooltip: ""
+			Label: Classic
+		}
+
+		InkSweep: {
+			Tooltip: ""
+			Label: Ink Sweep
+		}
+
+		SoftFade: {
+			Tooltip: ""
+			Label: Soft Fade
+		}
+
+		FracturedEdge: {
+			Tooltip: ""
+			Label: Fractured Edge
 		}
 
 		Tooltip: ""

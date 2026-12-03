@@ -202,7 +202,7 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.KingSlime
                     rotation: 0f,
                     scale: new SystemVector2(66f, 20f),
                     color: col,
-                    duration: 2
+                    duration: BossParticleSystem.RefreshDuration
                 ));
 
                 BossParticleSystem.GroundMarkers.Create(new ParticleInfo(
@@ -211,7 +211,7 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.KingSlime
                     rotation: 0f,
                     scale: new SystemVector2(inner, inner * 0.3f),
                     color: col,
-                    duration: 2
+                    duration: BossParticleSystem.RefreshDuration
                 ));
 
                 return;

@@ -36,6 +36,7 @@ namespace ShatteredIllusion.Content.MainMenu
             MenuButtons.ResetHover();
             MenuLayout.Reset();
             MenuThemeSwitch.Reset();
+            MenuRenderer.ReleaseTextures();
 
             CreateState();
         }

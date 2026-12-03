@@ -54,10 +54,10 @@ namespace ShatteredIllusion.Common.Visuals
             return this;
         }
 
-        // Always runs: camera, sound, anything gameplay-relevant.
+        // Always runs: camera, sound, anything gameplay-relevant. Particle helpers called from here still follow ImpactParticles.
         public FxDef At(int delayFrames, Action<FxContext> run) => Add(delayFrames, false, run);
 
-        // Decorative: skipped when particles are off in config or too many effects are playing.
+        // Decorative: skipped when ImpactParticles is off or too many effects are playing.
         public FxDef Extra(int delayFrames, Action<FxContext> run) => Add(delayFrames, true, run);
 
         public FxDef Every(int startFrame, int count, int interval, Action<FxContext> run)
@@ -105,6 +105,12 @@ namespace ShatteredIllusion.Common.Visuals
         private static readonly Instance[] slots = new Instance[MaxInstances];
         private static int active;
         private static int nextId;
+
+        // The ImpactParticles setting covers every decorative particle made through VisualFX: rings, flashes, sparks and
+        // streaks. It does not depend on the Cinematics master toggle, so parry and hit effects still follow it on their own.
+        // Telegraphs and ground markers are attack warnings and ignore it.
+        public static bool ParticlesAllowed =>
+            !Main.dedServ && ModContent.GetInstance<ShatteredIllusionConfig>().ImpactParticles;
 
         public static float Density =>
             ModContent.GetInstance<ShatteredIllusionConfig>().EffectDensity * (active > ExtraCap / 2 ? 0.5f : 1f);
@@ -268,7 +274,7 @@ namespace ShatteredIllusion.Common.Visuals
             {
                 var step = steps[next++];
 
-                if (step.Optional && (!Cinema.ParticlesEnabled || active > ExtraCap))
+                if (step.Optional && (!ParticlesAllowed || active > ExtraCap))
                     continue;
 
                 step.Run(ctx);
@@ -282,6 +288,9 @@ namespace ShatteredIllusion.Common.Visuals
 
         public static void Ring(Vector2 pos, float size, Color color, int duration, float flatten = 1f)
         {
+            if (!ParticlesAllowed)
+                return;
+
             BossParticleSystem.Shockwaves.Create(new ParticleInfo(
                 position: pos.ToNumerics(),
                 velocity: SystemVector2.Zero,
@@ -293,6 +302,9 @@ namespace ShatteredIllusion.Common.Visuals
 
         public static void Flash(Vector2 pos, float size, Color color, int duration)
         {
+            if (!ParticlesAllowed)
+                return;
+
             BossParticleSystem.Flashes.Create(new ParticleInfo(
                 position: pos.ToNumerics(),
                 velocity: SystemVector2.Zero,
@@ -304,7 +316,7 @@ namespace ShatteredIllusion.Common.Visuals
 
         public static void Sparks(Vector2 pos, Vector2 dir, float spread, int count, float speedMin, float speedMax, Color color, float size, int duration)
         {
-            if (!Cinema.ParticlesEnabled)
+            if (!ParticlesAllowed)
                 return;
 
             count = Scaled(count);
@@ -328,7 +340,7 @@ namespace ShatteredIllusion.Common.Visuals
         // Each streak coasts roughly 14x its launch speed before stopping.
         public static void Streaks(Vector2 pos, Vector2 dir, float spread, int count, float speedMin, float speedMax, float length, float width, Color color, int duration)
         {
-            if (!Cinema.ParticlesEnabled)
+            if (!ParticlesAllowed)
                 return;
 
             count = Scaled(count);
@@ -352,7 +364,7 @@ namespace ShatteredIllusion.Common.Visuals
         // Streaks that start on a circle and arrive at the center exactly when they expire.
         public static void Converge(Vector2 pos, float radius, int count, Color color, int duration, float length = 44f, float width = 6f)
         {
-            if (!Cinema.ParticlesEnabled)
+            if (!ParticlesAllowed)
                 return;
 
             count = Scaled(count);

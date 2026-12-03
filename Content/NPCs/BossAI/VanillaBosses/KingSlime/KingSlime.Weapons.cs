@@ -308,7 +308,7 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.KingSlime
                     rotation: rotation,
                     scale: new SystemVector2(30f, thickness),
                     color: color,
-                    duration: 2
+                    duration: BossParticleSystem.RefreshDuration
                 ));
             }
         }

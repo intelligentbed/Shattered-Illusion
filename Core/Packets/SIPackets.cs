@@ -9,12 +9,15 @@ namespace ShatteredIllusion.Core.Packets
     {
         SyncDownedGreatAntlionCharger = 1,
         TutorialProcUpdate = 2,
+
         RequestParry = 3,
         RequestActivateSteeled = 4,
+
         SyncParryState = 5,
         ParryVisualEffect = 6,
         StartBossCutscene = 7,
         SyncAntlionDiveState = 8,
+
         ParrySucceeded = 9,
     }
 

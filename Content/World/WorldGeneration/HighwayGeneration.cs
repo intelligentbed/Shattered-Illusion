@@ -253,7 +253,7 @@ namespace ShatteredIllusion.Content.World.WorldGeneration
         }
 
         /// <summary>
-        /// Wipes tiles, walls, liquids, wires, chests and signs inside the area.
+        /// Wipes tiles, walls, liquids, wires, chests, signs and tile entities inside the area.
         /// </summary>
         private static void ClearArea(Rectangle area)
         {
@@ -271,6 +271,21 @@ namespace ShatteredIllusion.Content.World.WorldGeneration
 
                 if (sign != null && area.Contains(sign.x, sign.y))
                     Main.sign[i] = null;
+            }
+
+            // Tile entities are keyed by their origin tile. Collect first, since removal edits the dictionary.
+            List<Point16> entityOrigins = new();
+            foreach (Point16 origin in TileEntity.ByPosition.Keys)
+            {
+                if (area.Contains(origin.X, origin.Y))
+                    entityOrigins.Add(origin);
+            }
+
+            foreach (Point16 origin in entityOrigins)
+            {
+                TileEntity entity = TileEntity.ByPosition[origin];
+                TileEntity.ByID.Remove(entity.ID);
+                TileEntity.ByPosition.Remove(origin);
             }
 
             for (int x = area.Left; x < area.Right; x++)

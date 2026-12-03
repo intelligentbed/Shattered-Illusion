@@ -1,8 +1,10 @@
 using System;
+using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
 
 namespace ShatteredIllusion.Common.Visuals.ThreeD
 {
@@ -12,12 +14,26 @@ namespace ShatteredIllusion.Common.Visuals.ThreeD
         public static void Set3D(this NPC npc, float z, float hitDepth = 80f)
         {
             ThreeDGlobalNPC g = npc.GetGlobalNPC<ThreeDGlobalNPC>();
+
+            // Z and the hit window decide contact damage, which the owning client resolves, so clients need them.
+            // Z is not forced to sync every tick when it animates. Set npc.netUpdate once it settles.
+            if (!g.Enabled || g.HitDepth != hitDepth)
+                npc.netUpdate = true;
+
             g.Enabled = true;
             g.Z = ThreeDMath.ClampZ(z);
             g.HitDepth = hitDepth;
         }
 
-        public static void Clear3D(this NPC npc) => npc.GetGlobalNPC<ThreeDGlobalNPC>().Enabled = false;
+        public static void Clear3D(this NPC npc)
+        {
+            ThreeDGlobalNPC g = npc.GetGlobalNPC<ThreeDGlobalNPC>();
+
+            if (g.Enabled)
+                npc.netUpdate = true;
+
+            g.Enabled = false;
+        }
 
         public static float Z3(this NPC npc) => npc.GetGlobalNPC<ThreeDGlobalNPC>().Z;
     }
@@ -34,6 +50,28 @@ namespace ShatteredIllusion.Common.Visuals.ThreeD
         private Vector2 savedPosition;
         private float savedScale;
         private bool swapped;
+
+        public override void SendExtraAI(NPC npc, BitWriter bitWriter, BinaryWriter binaryWriter)
+        {
+            bitWriter.WriteBit(Enabled);
+
+            if (!Enabled)
+                return;
+
+            binaryWriter.Write(Z);
+            binaryWriter.Write(HitDepth);
+        }
+
+        public override void ReceiveExtraAI(NPC npc, BitReader bitReader, BinaryReader binaryReader)
+        {
+            Enabled = bitReader.ReadBit();
+
+            if (!Enabled)
+                return;
+
+            Z = ThreeDMath.ClampZ(binaryReader.ReadSingle());
+            HitDepth = binaryReader.ReadSingle();
+        }
 
         public override void DrawEffects(NPC npc, ref Color drawColor)
         {

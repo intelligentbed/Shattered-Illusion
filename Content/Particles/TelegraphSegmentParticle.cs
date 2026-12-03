@@ -13,6 +13,14 @@ namespace ShatteredIllusion.Content.Particles
 
         public override void Update(ref ParticleInfo info)
         {
+            // Refreshed every tick (aim lines, orbiting dashes): hold steady. The one-shot flicker below would be
+            // dark on its only frame.
+            if (info.Duration <= BossParticleSystem.RefreshDuration)
+            {
+                info.Time--;
+                return;
+            }
+
             float progress = 1f - (info.Time / (float)info.Duration); // 0 -> 1
             float pulse = MathF.Sin(MathF.PI * progress);             // 0 -> 1 -> 0, one flicker
 

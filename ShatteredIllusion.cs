@@ -10,6 +10,7 @@ using ShatteredIllusion.Common.Players.ParrySystem;
 using ShatteredIllusion.Common.Cutscenes;
 using ShatteredIllusion.Core.Packets;
 using ShatteredIllusion.Common.Systems;
+using ShatteredIllusion.Common.Visuals;
 
 namespace ShatteredIllusion
 {
@@ -54,6 +55,18 @@ namespace ShatteredIllusion
 
             var messageType = (MessageType)reader.ReadByte();
 
+            try
+            {
+                DispatchPacket(messageType, reader, whoAmI);
+            }
+            catch (EndOfStreamException)
+            {
+                Logger.Warn($"Dropped truncated {messageType} packet from {whoAmI}.");
+            }
+        }
+
+        private void DispatchPacket(MessageType messageType, BinaryReader reader, int whoAmI)
+        {
             switch (messageType)
             {
                 case MessageType.SyncDownedGreatAntlionCharger:
@@ -70,6 +83,11 @@ namespace ShatteredIllusion
                 case MessageType.RequestParry:
                     if (Main.netMode == NetmodeID.Server)
                         ParryPlayer.HandleParryRequest(whoAmI);
+                    break;
+
+                case MessageType.ParrySucceeded:
+                    if (Main.netMode == NetmodeID.Server)
+                        ParryPlayer.HandleParrySuccessRequest(whoAmI, reader);
                     break;
 
                 case MessageType.RequestActivateSteeled:
@@ -106,6 +124,11 @@ namespace ShatteredIllusion
                     Logger.Warn($"Ignoring unknown packet type {(byte)messageType} from player {whoAmI}.");
                     break;
             }
+        }
+
+        public override object Call(params object[] args)
+        {
+            return ScreenFXCall.Handle(args);
         }
     }
 }

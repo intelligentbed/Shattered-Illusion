@@ -159,6 +159,16 @@ namespace ShatteredIllusion.Content.MainMenu
             }
         }
 
+        // The aura texture is created lazily on the main thread, so it is released there too.
+        public static void ReleaseTextures()
+        {
+            Texture2D? aura = _auraTexture;
+            _auraTexture = null;
+
+            if (aura != null)
+                Main.QueueMainThreadAction(aura.Dispose);
+        }
+
         public MenuRenderer(MenuAnimation animation, MenuInput input)
         {
             _animation = animation;

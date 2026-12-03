@@ -27,6 +27,7 @@ namespace ShatteredIllusion.Common.Visuals
         public override void Unload()
         {
             Cinema.DisposeVignette();
+            Cinema.DisposeLetterboxTextures();
             CutsceneTitleRenderer.Unload();
         }
     }

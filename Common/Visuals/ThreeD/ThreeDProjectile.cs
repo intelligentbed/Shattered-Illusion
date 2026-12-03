@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -62,9 +63,38 @@ namespace ShatteredIllusion.Common.Visuals.ThreeD
             ThreeDSetDefaults();
         }
 
+        // Extra data for subclasses, sent with the 3D state. Only write what other clients cannot rebuild themselves.
+        public virtual void ThreeDSendExtra(BinaryWriter writer) { }
+
+        public virtual void ThreeDReceiveExtra(BinaryReader reader) { }
+
         public override void OnSpawn(IEntitySource source)
         {
             Initialize();
+        }
+
+        // Spawn() sets the 3D state after NewProjectile has already sent the projectile, so remote clients only get
+        // it through this. Set Projectile.netUpdate = true from authority code whenever Vel3 or Accel3 changes on purpose.
+        public sealed override void SendExtraAI(BinaryWriter writer)
+        {
+            ShapeProjectile.WriteVector3(writer, Body.Pos);
+            ShapeProjectile.WriteVector3(writer, Body.Vel);
+            ShapeProjectile.WriteVector3(writer, Body.Accel);
+            writer.Write(HitDepth);
+            ThreeDSendExtra(writer);
+        }
+
+        public sealed override void ReceiveExtraAI(BinaryReader reader)
+        {
+            Initialize();
+
+            Vector3 pos = ShapeProjectile.ReadVector3(reader);
+            Body.Vel = ShapeProjectile.ReadVector3(reader);
+            Body.Accel = ShapeProjectile.ReadVector3(reader);
+            HitDepth = reader.ReadSingle();
+            Body.Teleport(pos);
+            ApplyProjection();
+            ThreeDReceiveExtra(reader);
         }
 
         public override void OnKill(int timeLeft)
@@ -240,6 +270,8 @@ namespace ShatteredIllusion.Common.Visuals.ThreeD
 
             if (threeD.HasShadow)
                 threeD.UpdateGround(force: true);
+
+            threeD.Projectile.netUpdate = true;
 
             return threeD;
         }

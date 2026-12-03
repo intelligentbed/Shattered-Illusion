@@ -321,7 +321,7 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.KingSlime
         private void CinematicContinuous(NPC npc, KingSlimeInstanceData data, AttackPhase phase, int step, float timer)
         {
             // Landing zone: a fixed outer ellipse plus an inner one closing in on it. Respawned every
-            // tick (duration 2) so nothing stacks or flickers.
+            // tick (RefreshDuration) so nothing stacks or flickers.
             if (KingSlimeCinema.TelegraphEnabled && phase == AttackPhase.HugeJump && step == HugeJumpHoveringStep)
             {
                 Vector2 target = SlamTargetPos(npc);
@@ -341,7 +341,7 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.KingSlime
                         rotation: 0f,
                         scale: new SystemVector2(zoneSize, zoneSize * flat),
                         color: new Color(0, 190, 255) * (0.25f + 0.35f * t),
-                        duration: 2
+                        duration: BossParticleSystem.RefreshDuration
                     ));
 
                     float inner = MathHelper.Lerp(zoneSize * 0.2f, zoneSize, t);
@@ -352,7 +352,7 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.KingSlime
                         rotation: 0f,
                         scale: new SystemVector2(inner, inner * flat),
                         color: c * (0.35f + 0.5f * t),
-                        duration: 2
+                        duration: BossParticleSystem.RefreshDuration
                     ));
                 }
             }

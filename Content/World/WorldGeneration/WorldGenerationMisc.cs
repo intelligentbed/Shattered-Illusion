@@ -48,7 +48,7 @@ namespace ShatteredIllusion.Content.World.WorldGeneration
                 if (!IsInDesertBiome(chest.x, chest.y))
                     continue;
 
-                if (!WorldGen.genRand.NextBool((int)Math.Round(1f / DuneCarapaceChestChance)))
+                if (WorldGen.genRand.NextFloat() >= DuneCarapaceChestChance)
                     continue;
 
                 TryAddItemToChestFirstSlot(chest, ModContent.ItemType<DuneCarapace>(), stack: 1);

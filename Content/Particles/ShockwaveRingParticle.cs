@@ -10,12 +10,6 @@ namespace ShatteredIllusion.Content.Particles
     {
         public override string Texture => "ShatteredIllusion/Content/Particles/Ring";
 
-        public override void Initialize(ref ParticleInfo info)
-        {
-            // Start collapsed
-            info.Scale = System.Numerics.Vector2.Zero;
-        }
-
         public override void Update(ref ParticleInfo info)
         {
             float progress = 1f - (info.Time / (float)info.Duration); 
@@ -26,7 +20,7 @@ namespace ShatteredIllusion.Content.Particles
             info.Scale = info.InitialScale * eased;
             info.Color = info.InitialColor * (1f - progress); // fade out as it expands
 
-            // freed slots keep their last scale and are still drawn, so collapse it on the final frame
+            // the last update is still drawn once with a faint color, so collapse it instead of leaving a pop
             if (info.Time <= 1)
                 info.Scale = System.Numerics.Vector2.Zero;
 

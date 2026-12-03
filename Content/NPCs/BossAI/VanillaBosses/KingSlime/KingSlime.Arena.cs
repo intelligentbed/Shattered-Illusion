@@ -606,7 +606,7 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.KingSlime
                     rotation: 0f,
                     scale: new SystemVector2(size, size * 0.3f),
                     color: col,
-                    duration: 2
+                    duration: BossParticleSystem.RefreshDuration
                 ));
 
                 BossParticleSystem.GroundMarkers.Create(new ParticleInfo(
@@ -615,7 +615,7 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.KingSlime
                     rotation: 0f,
                     scale: new SystemVector2(inner, inner * 0.3f),
                     color: col,
-                    duration: 2
+                    duration: BossParticleSystem.RefreshDuration
                 ));
 
                 if (firstTick)
@@ -755,7 +755,7 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.KingSlime
                             rotation: angle + MathHelper.PiOver2,
                             scale: new SystemVector2(20f, 8f),
                             color: new Color(255, 215, 90, 255) * (0.3f + 0.6f * t),
-                            duration: 2
+                            duration: BossParticleSystem.RefreshDuration
                         ));
                     }
                 }

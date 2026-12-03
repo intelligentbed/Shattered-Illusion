@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using ShatteredIllusion.Common.GUI.SturdinessBar;
+using ShatteredIllusion.Common.Visuals;
 using Terraria.ModLoader.Config;
 
 namespace ShatteredIllusion
@@ -38,6 +39,9 @@ namespace ShatteredIllusion
 
         [DefaultValue(true)]
         public bool Letterbox;
+
+        [DefaultValue(LetterboxStyle.Classic)]
+        public LetterboxStyle LetterboxStyle;
 
         [DefaultValue(true)]
         public bool CameraZoom;

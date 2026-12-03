@@ -919,7 +919,7 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.KingSlime
                             rotation: 0f,
                             scale: new SystemVector2(size, size * 0.3f),
                             color: c * (0.3f + 0.4f * t),
-                            duration: 2
+                            duration: BossParticleSystem.RefreshDuration
                         ));
 
                         float inner = MathHelper.Lerp(size * 0.2f, size, t);
@@ -930,7 +930,7 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.KingSlime
                             rotation: 0f,
                             scale: new SystemVector2(inner, inner * 0.3f),
                             color: c * (0.4f + 0.5f * t),
-                            duration: 2
+                            duration: BossParticleSystem.RefreshDuration
                         ));
 
                         // Gel bubbling up from the spot.
@@ -1343,7 +1343,7 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.KingSlime
                         const float segmentSpacing = 26f;
 
                         // Evenly spaced dashes that extend outward as the windup builds. Respawned every tick
-                        // (duration 2) so the line is steady instead of flickering at random spots.
+                        // (RefreshDuration) so the line is steady instead of flickering at random spots.
                         foreach (float sign in SplitTelegraphSigns)
                         {
                             for (float d = segmentSpacing; d <= reach; d += segmentSpacing)
@@ -1356,7 +1356,7 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.KingSlime
                                     rotation: splitVerticalTelegraph ? MathHelper.PiOver2 : 0f,
                                     scale: new SystemVector2(24f, 8f),
                                     color: new Color(0, 180, 255, 255) * (fade * (0.4f + 0.5f * windupT)),
-                                    duration: 2
+                                    duration: BossParticleSystem.RefreshDuration
                                 ));
                             }
                         }
@@ -1372,7 +1372,7 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.KingSlime
                             rotation: 0f,
                             scale: new SystemVector2(ringSize, ringSize),
                             color: new Color(0, 200, 255, 255) * 0.6f,
-                            duration: 2
+                            duration: BossParticleSystem.RefreshDuration
                         ));
                     }
                 }
