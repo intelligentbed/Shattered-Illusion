@@ -1,43 +1,51 @@
+using Microsoft.Xna.Framework;
+using ShatteredIllusion.Common.Utilities;
+using ShatteredIllusion.Common.Visuals;
 using ShatteredIllusion.Core.OverrideSystem;
 using Terraria;
 using Terraria.ID;
-using Terraria.ModLoader;
 
 namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.EoC
 {
     public class EyeofCthulhuOverride : NPCBehaviorOverride
     {
-        //bored youy better do ts
         public override int NPCOverrideType => NPCID.EyeofCthulhu;
 
-        // The attack register for the boss.
         public enum AttackPhase
         {
-            Placeholder
+            Hover,
+            Dash
         }
 
         private static readonly AttackPhase[] AttackSequence =
         {
-            AttackPhase.Placeholder,
+            AttackPhase.Hover,
+            AttackPhase.Dash,
         };
 
-        // NPC AI slots.
         private const int AttackTimer = 0;
         private const int SequenceIndex = 1;
         private const int AttackStep = 2;
 
-        // NPC local AI slots.
         private const int DespawnTimer = 0;
 
-        private const float DespawnDistance = 3000f;
-        private const int DespawnDelay = 60;
+        public static float DespawnDistance { get; set; } = 3000f;
+        public static int DespawnDelay { get; set; } = 60;
+
+        public static float HoverHeight { get; set; } = 280f;
+        public static float HoverSpeed { get; set; } = 14f;
+        public static float HoverInertia { get; set; } = 0.06f;
+        public static int HoverTime { get; set; } = 90;
+
+        public static int DashWindup { get; set; } = 40;
+        public static int DashTime { get; set; } = 30;
+        public static float DashSpeed { get; set; } = 26f;
 
         public override bool PreAI(NPC npc)
         {
             npc.TargetClosest(true);
 
-            // Check if the boss has a valid target
-            if (!npc.HasValidTarget)
+            if (!npc.HasValidTarget || npc.Distance(Main.player[npc.target].Center) > DespawnDistance)
             {
                 HandleDespawn(npc);
                 return false;
@@ -45,25 +53,16 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.EoC
 
             Player target = Main.player[npc.target];
 
-            // Despawn if the player gets too far away
-            if (npc.Distance(target.Center) > DespawnDistance)
-            {
-                HandleDespawn(npc);
-                return false;
-            }
-
-            // Reset the despawn timer while the player is nearby.
             npc.localAI[DespawnTimer] = 0f;
-
             npc.ai[AttackTimer]++;
 
-            AttackPhase currentAttack =
-                AttackSequence[(int)npc.ai[SequenceIndex]];
-
-            switch (currentAttack)
+            switch (AttackSequence[(int)npc.ai[SequenceIndex]])
             {
-                case AttackPhase.Placeholder:
-                    DoPlaceholder(npc, target);
+                case AttackPhase.Hover:
+                    DoHover(npc, target);
+                    break;
+                case AttackPhase.Dash:
+                    DoDash(npc, target);
                     break;
             }
 
@@ -72,10 +71,9 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.EoC
 
         private void HandleDespawn(NPC npc)
         {
+            npc.velocity.Y -= 0.4f;
             npc.localAI[DespawnTimer]++;
 
-            // Give the player a short amount of time
-            // to come back before the boss disappears.
             if (npc.localAI[DespawnTimer] >= DespawnDelay)
             {
                 npc.active = false;
@@ -83,9 +81,6 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.EoC
             }
         }
 
-        // Call this when the current attack is finished.
-        // It automatically moves to the next attack
-        // and loops back to the beginning.
         private void NextAttack(NPC npc)
         {
             if (AttackSequence.Length == 0)
@@ -94,22 +89,57 @@ namespace ShatteredIllusion.Content.NPCs.BossAI.VanillaBosses.EoC
             npc.ai[SequenceIndex]++;
 
             if (npc.ai[SequenceIndex] >= AttackSequence.Length)
-            {
                 npc.ai[SequenceIndex] = 0;
-            }
 
             npc.ai[AttackTimer] = 0f;
             npc.ai[AttackStep] = 0f;
             npc.netUpdate = true;
         }
 
-        private void DoPlaceholder(NPC npc, Player target)
+        private void FaceTarget(NPC npc, Player target)
         {
-            // Placeholder attack logic
-            if (npc.ai[AttackTimer] > 120) // Example duration for the placeholder attack
-            {
+            npc.rotation = npc.Center.DirTo(target.Center).ToRotation() - MathHelper.PiOver2;
+        }
+
+        private void DoHover(NPC npc, Player target)
+        {
+            Vector2 goal = target.Center + new Vector2(0f, -HoverHeight);
+            Vector2 desired = npc.Center.DirTo(goal) * HoverSpeed;
+
+            npc.velocity = Vector2.Lerp(npc.velocity, desired, HoverInertia);
+            FaceTarget(npc, target);
+
+            if (npc.ai[AttackTimer] > HoverTime)
                 NextAttack(npc);
+        }
+
+        private void DoDash(NPC npc, Player target)
+        {
+            if (npc.ai[AttackTimer] <= DashWindup)
+            {
+                if (npc.ai[AttackTimer] == 1f)
+                    VisualFX.PlayOn(Fx.ChargeUp, npc);
+
+                npc.velocity *= 0.92f;
+                FaceTarget(npc, target);
+                return;
             }
+
+            if (npc.ai[AttackStep] == 0f)
+            {
+                npc.ai[AttackStep] = 1f;
+
+                if (Net.IsAuthority)
+                {
+                    npc.velocity = npc.Center.DirTo(target.Center) * DashSpeed;
+                    npc.netUpdate = true;
+                }
+            }
+
+            npc.rotation = npc.velocity.ToRotation() - MathHelper.PiOver2;
+
+            if (npc.ai[AttackTimer] > DashWindup + DashTime)
+                NextAttack(npc);
         }
     }
 }

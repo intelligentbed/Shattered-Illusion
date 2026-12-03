@@ -85,9 +85,27 @@ namespace ShatteredIllusion.Content.MainMenu
 
         // Hover and animation. Smoothing rates are per second so they match at any frame rate.
         private const float HoverSmoothing = 14f;
-        private const float HoverScale = 1.08f;
+        private const float HoverScale = 1.1f;
         private const float HoverThreshold = 0.02f;
         private const float FooterScale = 0.42f;
+
+        // Hover pop spring. Low damping so it overshoots a little.
+        private const float PopStiffness = 420f;
+        private const float PopDamping = 15f;
+
+        // Entrance and exit extras.
+        private const float EntranceScaleStart = 0.8f;
+        private const float ExitShrink = 0.18f;
+        private const float ExitDimAlpha = 0.35f;
+        private const float LandingGlowAlpha = 0.3f;
+
+        // Underline wipe and diamond marker on hover.
+        private const float UnderlineThickness = 2f;
+        private const float UnderlineOffset = 0.95f;
+        private const float UnderlineAlpha = 0.9f;
+        private const float MarkerSize = 9f;
+        private const float MarkerGap = 20f;
+        private const float MarkerSlide = 16f;
 
         // Hover aura: soft glow behind the text plus a halo of offset text copies.
         private const float AuraPulseSpeed = 3.5f;
@@ -110,6 +128,8 @@ namespace ShatteredIllusion.Content.MainMenu
         private readonly MenuInput _input;
 
         private float _themeSwitchHover;
+        private float _themeSwitchPop;
+        private float _themeSwitchPopVelocity;
         private float _bobAmount = 1f;
         private string? _versionText;
 
@@ -149,6 +169,8 @@ namespace ShatteredIllusion.Content.MainMenu
         public void Reset()
         {
             _themeSwitchHover = 0f;
+            _themeSwitchPop = 0f;
+            _themeSwitchPopVelocity = 0f;
             _bobAmount = 1f;
 
             MenuButtons.ResetHover();
@@ -167,10 +189,12 @@ namespace ShatteredIllusion.Content.MainMenu
 
                 MenuButton button = MenuButtons.All[i];
                 button.Hover = _animation.Smooth(button.Hover, highlighted ? 1f : 0f, HoverSmoothing);
+                _animation.Spring(ref button.Pop, ref button.PopVelocity, highlighted ? 1f : 0f, PopStiffness, PopDamping);
             }
 
             bool themeHighlighted = focus == MenuButtons.ThemeSwitchIndex || selected == MenuButtons.ThemeSwitchIndex;
             _themeSwitchHover = _animation.Smooth(_themeSwitchHover, themeHighlighted ? 1f : 0f, HoverSmoothing);
+            _animation.Spring(ref _themeSwitchPop, ref _themeSwitchPopVelocity, themeHighlighted ? 1f : 0f, PopStiffness, PopDamping);
 
             _bobAmount = _animation.Smooth(_bobAmount, _animation.Exiting ? 0f : 1f, BobFadeRate);
         }
@@ -189,6 +213,14 @@ namespace ShatteredIllusion.Content.MainMenu
                 }
 
                 SpriteBatchUtil.Restart(spriteBatch, BlendState.AlphaBlend, SamplerState.PointClamp);
+
+                // Screen dims as the menu leaves, sells the transition.
+                float exitDim = _animation.GetExitProgress();
+                if (exitDim > 0f)
+                {
+                    Rectangle cover = new(-2, -2, (int)SpriteBatchUtil.UiWidth + 4, (int)SpriteBatchUtil.UiHeight + 4);
+                    spriteBatch.Draw(TextureAssets.MagicPixel.Value, cover, Color.Black * (ExitDimAlpha * exitDim));
+                }
 
                 DrawButtons(spriteBatch);
 
@@ -233,13 +265,19 @@ namespace ShatteredIllusion.Content.MainMenu
 
                 Rectangle hitbox = MenuLayout.GetButtonHitbox(i, config, font);
 
+                // Pop overshoots on the way in, entranceEase stays clamped for visibility.
+                float pop = _animation.GetEntrancePop(i);
+                float exitShrink = i == _animation.SelectedIndex ? 1f : 1f - ExitShrink * exitEase;
+
                 float scale = MenuLayout.ButtonScale * layoutScale
-                    * MathHelper.Lerp(1f, HoverScale, button.Hover)
-                    * (1f + _animation.GetSelectedPulse(i));
+                    * MathHelper.Lerp(1f, HoverScale, button.Pop)
+                    * (1f + _animation.GetSelectedPulse(i))
+                    * MathHelper.Lerp(EntranceScaleStart, 1f, pop)
+                    * exitShrink;
                 Vector2 scaledSize = font.MeasureString(button.Label) * scale;
 
                 float dir = leftSide ? -1f : 1f;
-                float slideOffset = ((1f - entranceEase) + exitEase) * SlideDistance * layoutScale * dir;
+                float slideOffset = ((1f - pop) + exitEase) * SlideDistance * layoutScale * dir;
 
                 Vector2 anchor = new(
                     hitbox.X + hitbox.Width * anchorX + slideOffset,
@@ -253,8 +291,15 @@ namespace ShatteredIllusion.Content.MainMenu
                     MathF.Round(anchor.X - scaledSize.X * anchorX),
                     MathF.Round(anchor.Y - scaledSize.Y * 0.5f));
 
+                float landing = _animation.GetLandingFlash(i);
+
                 Color baseColor = Color.Lerp(Color.White, Main.OurFavoriteColor, button.Hover);
+                baseColor = Color.Lerp(baseColor, Main.OurFavoriteColor, landing * 0.75f);
                 Color color = baseColor * visibility;
+
+                // Soft glow burst behind the text as it lands.
+                if (landing > 0.01f)
+                    DrawAuraBlob(spriteBatch, position + scaledSize * 0.5f, scaledSize + AuraCorePad * layoutScale * 1.6f, Main.OurFavoriteColor * (LandingGlowAlpha * landing * visibility));
 
                 // While exiting, only the selected button keeps its highlight.
                 bool showHighlight = !_animation.Exiting || i == _animation.SelectedIndex;
@@ -270,6 +315,9 @@ namespace ShatteredIllusion.Content.MainMenu
                     0f,
                     Vector2.Zero,
                     new Vector2(scale));
+
+                if (showHighlight && button.Hover > HoverThreshold)
+                    DrawHoverAccents(spriteBatch, position, scaledSize, leftSide, button.Hover, visibility);
             }
         }
 
@@ -309,6 +357,40 @@ namespace ShatteredIllusion.Content.MainMenu
             spriteBatch.Draw(AuraTexture, rect, color);
         }
 
+        private static float EaseOutCubic(float t)
+        {
+            float inv = 1f - t;
+            return 1f - inv * inv * inv;
+        }
+
+        // Underline wipes in from the aligned edge and a diamond slides up next to the text.
+        private static void DrawHoverAccents(SpriteBatch spriteBatch, Vector2 position, Vector2 textSize, bool leftSide, float hover, float alpha)
+        {
+            float layoutScale = SpriteBatchUtil.LayoutScale;
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            Color accent = Main.OurFavoriteColor;
+            float wipe = EaseOutCubic(MathHelper.Clamp(hover, 0f, 1f));
+
+            int width = (int)(textSize.X * wipe);
+            if (width > 0)
+            {
+                int thickness = Math.Max(2, (int)MathF.Round(UnderlineThickness * layoutScale));
+                int x = (int)(leftSide ? position.X : position.X + textSize.X - width);
+                int y = (int)(position.Y + textSize.Y * UnderlineOffset);
+                spriteBatch.Draw(pixel, new Rectangle(x, y, width, thickness), accent * (UnderlineAlpha * alpha));
+            }
+
+            float size = MarkerSize * layoutScale * wipe * (1f + 0.12f * MathF.Sin(Main.GlobalTimeWrappedHourly * AuraPulseSpeed));
+            float gap = (MarkerGap + MarkerSlide * (1f - wipe)) * layoutScale;
+            Vector2 center = new(
+                MathF.Round(leftSide ? position.X - gap : position.X + textSize.X + gap),
+                MathF.Round(position.Y + textSize.Y * 0.5f));
+
+            // Single pixel source, since MagicPixel is not a 1x1 texture.
+            Rectangle onePixel = new(0, 0, 1, 1);
+            spriteBatch.Draw(pixel, center, onePixel, accent * (alpha * wipe), MathHelper.PiOver4, new Vector2(0.5f), size, SpriteEffects.None, 0f);
+        }
+
         // Draws the version text and theme switcher.
         private void DrawFooter(SpriteBatch spriteBatch, Mod mod)
         {
@@ -344,7 +426,9 @@ namespace ShatteredIllusion.Content.MainMenu
             Color baseColor = Color.Lerp(new Color(200, 200, 200), Main.OurFavoriteColor, _themeSwitchHover);
 
             // Scales around its center so the selection pulse stays in place.
-            float scale = MenuLayout.ThemeSwitchScale * SpriteBatchUtil.LayoutScale * (1f + _animation.GetSelectedPulse(MenuButtons.ThemeSwitchIndex));
+            float scale = MenuLayout.ThemeSwitchScale * SpriteBatchUtil.LayoutScale
+                * (1f + _animation.GetSelectedPulse(MenuButtons.ThemeSwitchIndex))
+                * MathHelper.Lerp(1f, HoverScale, _themeSwitchPop);
             Vector2 scaledSize = font.MeasureString(text) * scale;
             Vector2 center = new(hitbox.X + hitbox.Width * 0.5f, hitbox.Y + hitbox.Height * 0.5f);
             Vector2 position = new(

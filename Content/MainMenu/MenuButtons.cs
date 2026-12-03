@@ -27,6 +27,10 @@ namespace ShatteredIllusion.Content.MainMenu
         public readonly Action OnClick;
         public float Hover;
 
+        // Springy hover scale, overshoots past 1 on purpose.
+        public float Pop;
+        public float PopVelocity;
+
         // Read live, so the label follows the language setting.
         public string Label => _text?.Value ?? _fallback;
 
@@ -73,7 +77,11 @@ namespace ShatteredIllusion.Content.MainMenu
         public static void ResetHover()
         {
             foreach (MenuButton button in All)
+            {
                 button.Hover = 0f;
+                button.Pop = 0f;
+                button.PopVelocity = 0f;
+            }
         }
 
         private static void OpenAchievements()

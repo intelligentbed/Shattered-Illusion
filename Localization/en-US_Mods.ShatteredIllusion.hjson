@@ -365,6 +365,7 @@ Projectiles: {
 	HoarfrostPulse.DisplayName: Hoarfrost Pulse
 	ThornrangProjectile.DisplayName: Thornrang Projectile
 	ThornSeed.DisplayName: Thorn Seed
+	CrimsonGazeRing.DisplayName: Crimson Gaze Ring
 }
 
 Keybinds: {

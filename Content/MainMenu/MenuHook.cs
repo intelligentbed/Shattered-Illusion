@@ -86,7 +86,8 @@ namespace ShatteredIllusion.Content.MainMenu
         // Clears animation, focus and selection state when the menu becomes active.
         private void ResetInteractionState()
         {
-            _animation.StartMenu();
+            ShatteredIllusionMainMenu.NotifyMenuShown();
+            _animation.StartMenu(ShatteredIllusionMainMenu.EntranceDelay);
             _input.Reset();
             _renderer.Reset();
         }
@@ -111,13 +112,17 @@ namespace ShatteredIllusion.Content.MainMenu
 
         // Button exit animation. The selected button holds for a moment, then everything
         // slides out, starting with the buttons next to the selected one.
-        private const float SelectedHold = 0.07f;
-        private const float SelectedPulseScale = 0.06f;
+        private const float SelectedHold = 0.1f;
+        private const float SelectedPulseScale = 0.12f;
         private const float ExitStagger = 0.02f;
         private const float ExitButtonDuration = 0.18f;
 
         public const float EntranceCompleteThreshold = 0.99f;
         private const float MaxDeltaTime = 0.1f;
+
+        // Spring substep and how long the glow burst lasts when a button lands.
+        private const float SpringStep = 1f / 120f;
+        private const float LandingFlashDuration = 0.5f;
 
         private double _enteredAt = -1000d;
         private double _exitStartedAt;
@@ -158,9 +163,10 @@ namespace ShatteredIllusion.Content.MainMenu
         }
 
         // Restarts the entrance and clears any exit in progress.
-        public void StartMenu()
+        // The delay gives the logo a head start on the first launch.
+        public void StartMenu(float entranceDelay = 0f)
         {
-            _enteredAt = Time;
+            _enteredAt = Time + entranceDelay;
             Cancel();
         }
 
@@ -223,11 +229,47 @@ namespace ShatteredIllusion.Content.MainMenu
             return MathHelper.Lerp(current, target, 1f - MathF.Exp(-rate * DeltaTime));
         }
 
+        // Damped spring, substepped so a long frame cannot blow it up.
+        public void Spring(ref float value, ref float velocity, float target, float stiffness, float damping)
+        {
+            float remaining = DeltaTime;
+            while (remaining > 0f)
+            {
+                float step = MathF.Min(remaining, SpringStep);
+                velocity += ((target - value) * stiffness - velocity * damping) * step;
+                value += velocity * step;
+                remaining -= step;
+            }
+        }
+
+        // Ease that overshoots the target a bit then settles.
+        private static float EaseOutBack(float t)
+        {
+            const float c1 = 1.7f;
+            float u = t - 1f;
+            return 1f + (c1 + 1f) * u * u * u + c1 * u * u;
+        }
+
         // Returns the entrance animation progress for a button.
         public float GetEntranceEase(int index)
         {
             float elapsed = (float)(Time - _enteredAt - index * StaggerDelay);
             return EaseOutCubic(MathHelper.Clamp(elapsed / StaggerDuration, 0f, 1f));
+        }
+
+        // Overshooting entrance, only for position and scale. Visibility and focus still use GetEntranceEase.
+        public float GetEntrancePop(int index)
+        {
+            float elapsed = (float)(Time - _enteredAt - index * StaggerDelay);
+            return EaseOutBack(MathHelper.Clamp(elapsed / StaggerDuration, 0f, 1f));
+        }
+
+        // A glow pulse that peaks right after a button lands.
+        public float GetLandingFlash(int index)
+        {
+            float elapsed = (float)(Time - _enteredAt - index * StaggerDelay) - StaggerDuration * 0.4f;
+            float t = elapsed / LandingFlashDuration;
+            return t <= 0f || t >= 1f ? 0f : MathF.Sin(t * MathHelper.Pi);
         }
 
         // Returns how long a button waits before it starts leaving.
@@ -259,6 +301,16 @@ namespace ShatteredIllusion.Content.MainMenu
 
             float t = MathHelper.Clamp((float)(Time - _exitStartedAt) / SelectedHold, 0f, 1f);
             return MathF.Sin(t * MathHelper.Pi) * SelectedPulseScale;
+        }
+
+        // 0 to 1 over the whole exit, for things that cover the screen.
+        public float GetExitProgress()
+        {
+            if (!Exiting)
+                return 0f;
+
+            float t = MathHelper.Clamp((float)((Time - _exitStartedAt) / _exitDuration), 0f, 1f);
+            return t * t;
         }
 
         // Returns the footer fade progress.
