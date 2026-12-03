@@ -74,7 +74,6 @@ namespace ShatteredIllusion.Common.TileMerging
             return false;
         }
 
-        // tML rebuilds Main.tileMerge on reload, so only our own list needs clearing.
         public static void Clear()
         {
             _partners = [];
