@@ -103,15 +103,11 @@ namespace ShatteredIllusion.Content.MainMenu
         }
     }
 
-    // Owns the menu clock and the entrance/exit timing of the buttons.
     internal sealed class MenuAnimation
     {
-        // Button entrance animation.
         private const float StaggerDelay = 0.05f;
         private const float StaggerDuration = 0.3f;
 
-        // Button exit animation. The selected button holds for a moment, then everything
-        // slides out, starting with the buttons next to the selected one.
         private const float SelectedHold = 0.1f;
         private const float SelectedPulseScale = 0.12f;
         private const float ExitStagger = 0.02f;
@@ -120,7 +116,6 @@ namespace ShatteredIllusion.Content.MainMenu
         public const float EntranceCompleteThreshold = 0.99f;
         private const float MaxDeltaTime = 0.1f;
 
-        // Spring substep and how long the glow burst lasts when a button lands.
         private const float SpringStep = 1f / 120f;
         private const float LandingFlashDuration = 0.5f;
 
@@ -132,12 +127,9 @@ namespace ShatteredIllusion.Content.MainMenu
         public double Time { get; private set; }
         public float DeltaTime { get; private set; }
 
-        // Selection is the item that was activated and is animating out.
         public bool Exiting { get; private set; }
         public int SelectedIndex { get; private set; } = MenuButtons.NoFocus;
 
-        // Keyboard and gamepad navigation starts once the first button has landed.
-        // Later buttons are skipped until they appear.
         public bool InputReady => GetEntranceEase(0) > EntranceCompleteThreshold;
 
         public void Advance(GameTime gameTime)
@@ -146,7 +138,6 @@ namespace ShatteredIllusion.Content.MainMenu
             Time += gameTime.ElapsedGameTime.TotalSeconds;
         }
 
-        // Returns true once the exit has fully played, handing back the action that was waiting on it.
         public bool TryFinishExit(out Action? action)
         {
             action = null;
@@ -162,8 +153,7 @@ namespace ShatteredIllusion.Content.MainMenu
             return true;
         }
 
-        // Restarts the entrance and clears any exit in progress.
-        // The delay gives the logo a head start on the first launch.
+
         public void StartMenu(float entranceDelay = 0f)
         {
             _enteredAt = Time + entranceDelay;
@@ -182,12 +172,9 @@ namespace ShatteredIllusion.Content.MainMenu
             if (SelectedIndex < MenuButtons.NoFocus || SelectedIndex >= MenuButtons.FocusCount)
                 SelectedIndex = MenuButtons.NoFocus;
 
-            // A selection only exists while the exit animation is playing.
             if (!Exiting)
                 SelectedIndex = MenuButtons.NoFocus;
         }
-
-        // Starts the button exit animation and marks the activated item as selected.
         public void BeginExit(int selectedIndex, Action action)
         {
             if (Exiting)
@@ -198,7 +185,6 @@ namespace ShatteredIllusion.Content.MainMenu
             SelectedIndex = selectedIndex;
             _pendingAction = action;
 
-            // The action runs once the last button has finished leaving.
             float longest = 0f;
             for (int i = 0; i < MenuButtons.All.Length; i++)
                 longest = MathF.Max(longest, GetExitDelay(i) + ExitButtonDuration);
@@ -206,7 +192,6 @@ namespace ShatteredIllusion.Content.MainMenu
             _exitDuration = longest;
         }
 
-        // Focus cannot sit on an item that has not finished appearing.
         public bool IsFocusable(int index)
         {
             if (index == MenuButtons.ThemeSwitchIndex)
@@ -223,13 +208,11 @@ namespace ShatteredIllusion.Content.MainMenu
             return 1f - inv * inv * inv;
         }
 
-        // Exponential smoothing that behaves the same at any frame rate.
         public float Smooth(float current, float target, float rate)
         {
             return MathHelper.Lerp(current, target, 1f - MathF.Exp(-rate * DeltaTime));
         }
 
-        // Damped spring, substepped so a long frame cannot blow it up.
         public void Spring(ref float value, ref float velocity, float target, float stiffness, float damping)
         {
             float remaining = DeltaTime;
@@ -241,8 +224,6 @@ namespace ShatteredIllusion.Content.MainMenu
                 remaining -= step;
             }
         }
-
-        // Ease that overshoots the target a bit then settles.
         private static float EaseOutBack(float t)
         {
             const float c1 = 1.7f;
@@ -250,21 +231,18 @@ namespace ShatteredIllusion.Content.MainMenu
             return 1f + (c1 + 1f) * u * u * u + c1 * u * u;
         }
 
-        // Returns the entrance animation progress for a button.
         public float GetEntranceEase(int index)
         {
             float elapsed = (float)(Time - _enteredAt - index * StaggerDelay);
             return EaseOutCubic(MathHelper.Clamp(elapsed / StaggerDuration, 0f, 1f));
         }
 
-        // Overshooting entrance, only for position and scale. Visibility and focus still use GetEntranceEase.
         public float GetEntrancePop(int index)
         {
             float elapsed = (float)(Time - _enteredAt - index * StaggerDelay);
             return EaseOutBack(MathHelper.Clamp(elapsed / StaggerDuration, 0f, 1f));
         }
 
-        // A glow pulse that peaks right after a button lands.
         public float GetLandingFlash(int index)
         {
             float elapsed = (float)(Time - _enteredAt - index * StaggerDelay) - StaggerDuration * 0.4f;
@@ -272,7 +250,6 @@ namespace ShatteredIllusion.Content.MainMenu
             return t <= 0f || t >= 1f ? 0f : MathF.Sin(t * MathHelper.Pi);
         }
 
-        // Returns how long a button waits before it starts leaving.
         private float GetExitDelay(int index)
         {
             if (index == SelectedIndex)
@@ -282,7 +259,6 @@ namespace ShatteredIllusion.Content.MainMenu
             return (order - 1) * ExitStagger;
         }
 
-        // Returns the exit animation progress for a button.
         public float GetExitEase(int index)
         {
             if (!Exiting)
@@ -293,7 +269,6 @@ namespace ShatteredIllusion.Content.MainMenu
             return t * t;
         }
 
-        // Returns a short size pulse for the activated item while it holds in place.
         public float GetSelectedPulse(int index)
         {
             if (!Exiting || index != SelectedIndex)
@@ -303,7 +278,6 @@ namespace ShatteredIllusion.Content.MainMenu
             return MathF.Sin(t * MathHelper.Pi) * SelectedPulseScale;
         }
 
-        // 0 to 1 over the whole exit, for things that cover the screen.
         public float GetExitProgress()
         {
             if (!Exiting)
@@ -313,7 +287,6 @@ namespace ShatteredIllusion.Content.MainMenu
             return t * t;
         }
 
-        // Returns the footer fade progress.
         public float GetFooterEase()
         {
             if (Exiting)
@@ -331,10 +304,8 @@ namespace ShatteredIllusion.Content.MainMenu
         }
     }
 
-    // Reads mouse, keyboard and gamepad input and owns which item is focused.
     internal sealed class MenuInput
     {
-        // Keyboard and gamepad navigation
         private const float StickThreshold = 0.55f;
         private const double RepeatInitialDelay = 0.4;
         private const double RepeatInterval = 0.11;
@@ -389,7 +360,6 @@ namespace ShatteredIllusion.Content.MainMenu
             _repeatDirection = 0;
         }
 
-        // Keeps focus and selection inside valid ranges and in sync with the animation state.
         public void Validate()
         {
             if (FocusIndex < MenuButtons.NoFocus || FocusIndex >= MenuButtons.FocusCount)
@@ -401,7 +371,6 @@ namespace ShatteredIllusion.Content.MainMenu
                 FocusIndex = MenuButtons.NoFocus;
         }
 
-        // Reads mouse, keyboard and gamepad input and updates focus and activation.
         public void Process()
         {
             bool hasFocus = Main.hasFocus;
@@ -439,7 +408,6 @@ namespace ShatteredIllusion.Content.MainMenu
             }
         }
 
-        // Returns the focus index under a UI-space point, or NoFocus.
         private int HitTest(Vector2 mouse)
         {
             ShatteredIllusionConfig config = ModContent.GetInstance<ShatteredIllusionConfig>();
@@ -458,7 +426,6 @@ namespace ShatteredIllusion.Content.MainMenu
             return MenuButtons.NoFocus;
         }
 
-        // The mouse only takes focus when it moves, so it does not steal focus from the keyboard.
         private void UpdateMouseFocus(Vector2 mouse, bool mouseMoved)
         {
             if (!mouseMoved && Source is not (MenuInputSource.None or MenuInputSource.Mouse))
@@ -471,8 +438,6 @@ namespace ShatteredIllusion.Content.MainMenu
             else if (Source == MenuInputSource.Mouse)
                 FocusIndex = MenuButtons.NoFocus;
         }
-
-        // Returns true when the click activated something.
         private bool HandleMouseClick(Vector2 mouse, bool leftPressed)
         {
             int hit = HitTest(mouse);
@@ -496,7 +461,6 @@ namespace ShatteredIllusion.Content.MainMenu
 
         private void HandleDirectionalInput(KeyboardState keys, GamePadState pad)
         {
-            // Vertical movement, with repeat while held.
             bool keyUp = keys.IsKeyDown(Keys.Up) || keys.IsKeyDown(Keys.W);
             bool keyDown = keys.IsKeyDown(Keys.Down) || keys.IsKeyDown(Keys.S);
             bool padUp = pad.IsButtonDown(PadButton.DPadUp) || pad.ThumbSticks.Left.Y > StickThreshold;
@@ -520,7 +484,6 @@ namespace ShatteredIllusion.Content.MainMenu
                 return;
             }
 
-            // Left and right cycle the theme when the theme switch is focused.
             int keyHorizontal = Axis(
                 KeyPressed(keys, Keys.Left) || KeyPressed(keys, Keys.A),
                 KeyPressed(keys, Keys.Right) || KeyPressed(keys, Keys.D));
@@ -536,7 +499,6 @@ namespace ShatteredIllusion.Content.MainMenu
                 return;
             }
 
-            // Shoulder buttons cycle the theme from anywhere.
             int shoulder = Axis(
                 PadPressed(pad, PadButton.LeftShoulder),
                 PadPressed(pad, PadButton.RightShoulder));
@@ -547,7 +509,6 @@ namespace ShatteredIllusion.Content.MainMenu
                 return;
             }
 
-            // Alt+Enter is the fullscreen shortcut, so it must not activate a button.
             bool alt = keys.IsKeyDown(Keys.LeftAlt) || keys.IsKeyDown(Keys.RightAlt);
             bool keyActivate = (KeyPressed(keys, Keys.Enter) && !alt) || KeyPressed(keys, Keys.Space);
             bool padActivate = PadPressed(pad, PadButton.A);
@@ -559,7 +520,6 @@ namespace ShatteredIllusion.Content.MainMenu
             }
         }
 
-        // Returns -1 or 1 on the first frame a direction is held, then again on a repeat timer.
         private int ReadRepeatedDirection(bool up, bool down)
         {
             int direction = up == down ? 0 : (up ? -1 : 1);
@@ -600,7 +560,6 @@ namespace ShatteredIllusion.Content.MainMenu
         private bool PadPressed(GamePadState pad, PadButton button) =>
             pad.IsButtonDown(button) && _prevPad.IsButtonUp(button);
 
-        // Moves focus up or down, wrapping at the ends and skipping items that have not appeared yet.
         private void MoveFocus(int delta, MenuInputSource source)
         {
             int candidate = FocusIndex;
@@ -632,7 +591,6 @@ namespace ShatteredIllusion.Content.MainMenu
                 SoundEngine.PlaySound(SoundID.MenuTick);
         }
 
-        // Activates a focus target. Direction only matters for the theme switch.
         private void Activate(int index, int direction)
         {
             if (_animation.Exiting)

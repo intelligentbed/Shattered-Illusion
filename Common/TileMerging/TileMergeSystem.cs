@@ -3,10 +3,8 @@ using Terraria.ModLoader;
 
 namespace ShatteredIllusion.Common.TileMerging
 {
-    // Registers the merging pairs and clears the merge data on world change and unload.
     public class TileMergeSystem : ModSystem
     {
-        // Runs once after all mods have loaded content, so tile types are known.
         public override void PostSetupContent()
         {
             int sand = ModContent.TileType<AshenSand>();

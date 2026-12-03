@@ -35,7 +35,6 @@ namespace ShatteredIllusion.Content.MainMenu
             _cachedRowHeightCulture = null;
         }
 
-        // Returns the height of each button row.
         public static float GetButtonRowHeight(DynamicSpriteFont font)
         {
             string culture = Language.ActiveCulture.Name;
@@ -240,7 +239,6 @@ namespace ShatteredIllusion.Content.MainMenu
             }
         }
 
-        // Draws all menu buttons.
         private void DrawButtons(SpriteBatch spriteBatch)
         {
             ShatteredIllusionConfig config = ModContent.GetInstance<ShatteredIllusionConfig>();
@@ -363,7 +361,7 @@ namespace ShatteredIllusion.Content.MainMenu
             return 1f - inv * inv * inv;
         }
 
-        // Underline wipes in from the aligned edge and a diamond slides up next to the text.
+        // Underline wipes in from the aligned edge and a diamond slides in toward the text.
         private static void DrawHoverAccents(SpriteBatch spriteBatch, Vector2 position, Vector2 textSize, bool leftSide, float hover, float alpha)
         {
             float layoutScale = SpriteBatchUtil.LayoutScale;
@@ -418,7 +416,6 @@ namespace ShatteredIllusion.Content.MainMenu
             DrawThemeSwitch(spriteBatch, font, footerEase);
         }
 
-        // Draws the theme switch button.
         private void DrawThemeSwitch(SpriteBatch spriteBatch, DynamicSpriteFont font, float footerEase)
         {
             string text = MenuThemeSwitch.Text;

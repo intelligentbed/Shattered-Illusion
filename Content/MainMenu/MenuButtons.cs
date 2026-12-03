@@ -8,7 +8,6 @@ using Terraria.ModLoader;
 
 namespace ShatteredIllusion.Content.MainMenu
 {
-    // Which device last drove the focus. Keyboard and gamepad hide the mouse cursor.
     internal enum MenuInputSource
     {
         None,
@@ -17,7 +16,6 @@ namespace ShatteredIllusion.Content.MainMenu
         Gamepad
     }
 
-    // Stores a menu button, its localized label and what it does.
     internal sealed class MenuButton
     {
         private readonly string _key;
@@ -27,11 +25,9 @@ namespace ShatteredIllusion.Content.MainMenu
         public readonly Action OnClick;
         public float Hover;
 
-        // Springy hover scale, overshoots past 1 on purpose.
         public float Pop;
         public float PopVelocity;
 
-        // Read live, so the label follows the language setting.
         public string Label => _text?.Value ?? _fallback;
 
         public MenuButton(string key, string fallback, Action onClick)
@@ -41,8 +37,6 @@ namespace ShatteredIllusion.Content.MainMenu
             OnClick = onClick;
         }
 
-        // Registers the label under Mods.ShatteredIllusion.MainMenu.Buttons.<key>.
-        // The fallback is the English default used until a translation exists.
         public void Localize(Mod mod)
         {
             _text = mod.GetLocalization($"MainMenu.Buttons.{_key}", () => _fallback);
@@ -51,10 +45,7 @@ namespace ShatteredIllusion.Content.MainMenu
 
     internal static class MenuButtons
     {
-        // Focus targets are the buttons in order, followed by the theme switch.
         public const int NoFocus = -1;
-
-        // Main menu buttons
         public static readonly MenuButton[] All =
         {
             new("SinglePlayer", "Single Player", () => Main.menuMode = 1),
@@ -113,7 +104,6 @@ namespace ShatteredIllusion.Content.MainMenu
         }
     }
 
-    // The footer theme switcher: its label and the reflection that cycles tModLoader's menu.
     internal static class MenuThemeSwitch
     {
         private static MethodInfo? _offsetModMenu;
@@ -126,8 +116,6 @@ namespace ShatteredIllusion.Content.MainMenu
         private static string? _cachedCulture;
         private static string? _cachedMenuName;
 
-        // Text shown for the theme switcher. Only rebuilt when the language or active menu changes,
-        // since this gets read several times a frame.
         public static string Text
         {
             get

@@ -7,7 +7,6 @@ namespace ShatteredIllusion.Common.Systems
 {
     public class BiomeRegistry : ModSystem
     {
-        // Every ShatteredBiome in the mod, in registration order.
         private static readonly List<ShatteredBiome> biomes = new();
         // Each biome's position in the lists, so a lookup doesn't have to search.
         private static readonly Dictionary<ShatteredBiome, int> indices = new();
@@ -57,7 +56,7 @@ namespace ShatteredIllusion.Common.Systems
             return counts[index];
         }
 
-        //forget the old counts so they don't leak into the next world.
+        // Old counts shouldn't leak into the next world.
         public override void ClearWorld()
         {
             Array.Clear(counts);

@@ -42,7 +42,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
         public override void OnInitialize()
         {
             _overlay = new CinematicOverlay();
-            // Clicking the overlay closes the journal if it's fully open.
+            // Clicking the overlay closes the journal once it's nearly all the way open.
             _overlay.Clicked += () =>
             {
                 if (_progress >= 0.9f)
@@ -52,7 +52,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             };
             Append(_overlay);
 
-            // The panel stays centered applys the animations when called
             JournalPanel = new JournalPanel();
             JournalPanel.HAlign = 0.5f;
             JournalPanel.VAlign = 0.5f;
@@ -60,7 +59,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             JournalPanel.Top.Set(0f, 0f);
             Append(JournalPanel);
 
-            // Button position is intentionally unchanged.
             JournalButton = new Journal();
             JournalButton.Clicked += ToggleOpen;
             JournalButton.Left.Set(20f, 0f);
@@ -112,8 +110,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
 
         public override void Update(GameTime gameTime)
         {
-            // I didnt catch this but bored bought it up
-            // what this does is it caches its size without this the panel can sit off-center after a resolution change
+            // Without a recalculate here the panel can sit off-center after a resolution or UI scale change.
             if (Main.screenWidth != _lastScreenWidth || Main.screenHeight != _lastScreenHeight || Main.UIScale != _lastUIScale)
             {
                 _lastScreenWidth = Main.screenWidth;

@@ -7,19 +7,13 @@ using Terraria.ModLoader;
 
 namespace ShatteredIllusion.Common.Systems
 {
-    /// <summary>
-    /// Shared drawing + dust helpers so every weapon gets the same glowing look
-    /// without needing extra sprite files.
-    ///
-    /// The trick used everywhere: a Color with Alpha = 0 drawn with the normal
-    /// (premultiplied) blend mode ADDS light instead of covering things, which
-    /// is what makes glows and trails look bright. <see cref="Additive"/> builds that color.
-    /// </summary>
+    // Shared glow and dust helpers so every weapon looks the same without extra sprites.
+    // The trick: a color with Alpha = 0 drawn with the normal (premultiplied) blend mode adds light instead of
+    // covering what's behind it, which is what makes glows and trails bright. Additive() builds that color.
     public class WeaponFX : ModSystem
     {
         private static Texture2D softGlow;
 
-        /// <summary>A soft white circle (64x64) generated in code, so no .png is needed.</summary>
         public static Texture2D SoftGlow
         {
             get
@@ -59,9 +53,6 @@ namespace ShatteredIllusion.Common.Systems
             return tex;
         }
 
-        // ---------------------------------------------------------------- drawing
-
-        /// <summary>Turns a color into an "adds light" color (alpha 0), scaled by opacity.</summary>
         public static Color Additive(Color color, float opacity = 1f)
         {
             Color c = color;
@@ -69,14 +60,14 @@ namespace ShatteredIllusion.Common.Systems
             return c * opacity;
         }
 
-        /// <summary>Draws a soft glow centered on a SCREEN position. scale 1 = 64px wide.</summary>
+        // Takes a screen position, not world. Scale 1 = 64px wide.
         public static void DrawGlow(Vector2 screenPosition, Color additiveColor, float scale)
         {
             Texture2D tex = SoftGlow;
             Main.spriteBatch.Draw(tex, screenPosition, null, additiveColor, 0f, tex.Size() * 0.5f, scale, SpriteEffects.None, 0f);
         }
 
-        /// <summary>Glow stamps along a projectile's old positions (needs TrailCacheLength set).</summary>
+        // Needs TrailCacheLength set on the projectile.
         public static void DrawGlowTrail(Projectile p, Color head, Color tail, float scale, float opacity = 1f)
         {
             int length = p.oldPos.Length;
@@ -91,7 +82,6 @@ namespace ShatteredIllusion.Common.Systems
             }
         }
 
-        /// <summary>A thin glowing line between two WORLD positions.</summary>
         public static void DrawLine(Vector2 worldStart, Vector2 worldEnd, Color additiveColor, float thickness)
         {
             Texture2D pixel = TextureAssets.MagicPixel.Value;
@@ -99,8 +89,6 @@ namespace ShatteredIllusion.Common.Systems
             Main.EntitySpriteDraw(pixel, worldStart - Main.screenPosition, new Rectangle(0, 0, 1, 1), additiveColor,
                 delta.ToRotation(), new Vector2(0f, 0.5f), new Vector2(delta.Length(), thickness), SpriteEffects.None, 0);
         }
-
-        // ---------------------------------------------------------------- dust
 
         public static void DustRing(Vector2 center, int dustType, int count, float speed, float scale = 1f, bool noGravity = true)
         {

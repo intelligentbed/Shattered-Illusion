@@ -49,7 +49,6 @@ namespace ShatteredIllusion.Common.TileMerging
             _partners[type] = existing;
         }
 
-        // One array read, safe for the draw loop.
         public static bool HasPartners(int type)
         {
             ushort[]?[] partners = _partners;

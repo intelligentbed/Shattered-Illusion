@@ -53,11 +53,8 @@ namespace ShatteredIllusion.Common.Visuals
     }
 
     // The public face of the screen filter system. Core.cs runs it, Shaders.cs talks to the GPU.
-    // Quick pulses first, then the generic Pulse/Hold/Add that reach every channel, then custom shaders.
     public static partial class ScreenFX
     {
-        // ---- point effects (a position on screen, up to 4 at once) ----
-
         // radius = world pixels the ring travels, strength 1 = a clear but not nauseating bend.
         public static ScreenHandle Ripple(Vector2 worldPos, float radius, int frames = 30, float strength = 1f)
             => AddPoint(PointKind.Ring, worldPos, radius, strength, Env.Pulse(frames));
@@ -70,6 +67,7 @@ namespace ShatteredIllusion.Common.Visuals
         public static ScreenHandle Bulge(Vector2 worldPos, float radius, float strength, Env env, Entity follow = null)
             => AddPoint(PointKind.Bulge, worldPos, radius, strength, env, follow);
 
+        // Only 4 points can run at once. A new one replaces the oldest.
         public static ScreenHandle AddPoint(PointKind kind, Vector2 worldPos, float radius, float strength, Env env, Entity follow = null, string tag = null)
         {
             Vector2 pos = follow != null ? worldPos - follow.Center : worldPos;
@@ -87,8 +85,6 @@ namespace ShatteredIllusion.Common.Visuals
                 Tag = tag
             }, false);
         }
-
-        // ---- quick pulses (calling one every frame holds it at full) ----
 
         public static ScreenHandle Aberration(float strength, int frames = 20) => Pulse(Channel.Aberration, strength, frames);
 
@@ -123,8 +119,7 @@ namespace ShatteredIllusion.Common.Visuals
         public static ScreenHandle Flash(Color color, float amount = 0.5f, int frames = 10)
             => Pulse(Channel.Fade, amount, frames, color);
 
-        // ---- generic: reaches every channel ----
-
+        // Calling a pulse every frame holds it at full.
         public static ScreenHandle Pulse(Channel channel, float value, int frames, Color? color = null)
             => Spawn(MakeTrack(channel, value, Env.Pulse(frames), color, null, null), true);
 
@@ -136,8 +131,6 @@ namespace ShatteredIllusion.Common.Visuals
         // Full control. color only matters for Tint, Vignette and Fade. follow releases it when the entity dies.
         public static ScreenHandle Add(Channel channel, float value, Env env, Color? color = null, Entity follow = null, string tag = null)
             => Spawn(MakeTrack(channel, value, env, color, follow, tag), false);
-
-        // ---- color grade ----
 
         // Eases to the target and stays until released (or autoReleaseFrames). saturation/contrast 1 = unchanged.
         public static void Grade(float saturation = 1f, float contrast = 1f, Color? tintColor = null, float tintAmount = 0f, int autoReleaseFrames = 0)
@@ -158,8 +151,6 @@ namespace ShatteredIllusion.Common.Visuals
 
         public static void ReleaseGrade() => Release(GradeTag, 40);
 
-        // ---- custom shaders ----
-
         // Runs your own shader as a filter. level is 0-1 (times peak, times the player's intensity setting) and the
         // filter is only active while level is above zero, so make the shader do nothing at level 0.
         // apply sets your uniforms each frame. tML's standard uTime, uScreenResolution and uScreenPosition also work.
@@ -170,8 +161,6 @@ namespace ShatteredIllusion.Common.Visuals
 
             return Spawn(new Track { Shader = shader, Target = peak, Env = env, Tag = tag, Color = Color.White }, false);
         }
-
-        // ---- control ----
 
         public static void Release(ScreenHandle handle, int frames = -1)
         {

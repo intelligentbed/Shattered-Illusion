@@ -10,23 +10,18 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
 {
     internal enum JournalState
     {
-        /// <summary>Readable text.</summary>
         Open,
-        /// <summary>Still sealed: shown as shimmering glyphs.</summary>
         Locked,
-        /// <summary>Unlocked, but the player hasn't watched the reveal yet. The journal plays it when it's next visible.</summary>
+        // Unlocked, but the player hasn't seen the reveal yet. It plays the next time the page is visible.
         Revealing,
     }
 
-    /// <summary>
-    /// Per-player journal progress: which unlocks are open and which reveals the player has already seen.
-    /// Purely client-side; it reads synced world flags (NPC.downedX etc.) rather than sending packets.
-    /// </summary>
+    // Purely client-side. Unlocks come from reading synced world flags (NPC.downedX etc.), so nothing gets sent over the network.
     internal class JournalPlayer : ModPlayer
     {
         public static JournalPlayer Local => Main.LocalPlayer.GetModPlayer<JournalPlayer>();
 
-        /// <summary>Set when a world is entered; unlock polling waits briefly so synced world flags have arrived.</summary>
+        // Polling holds off for a bit after entering a world so the synced world flags have time to arrive.
         public static uint WorldEnterTick;
 
         private const int SettleTicks = 90;
@@ -36,12 +31,10 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
         private readonly HashSet<string> _revealed = new HashSet<string>();
         private bool _initialized;
 
-        /// <summary>True when something is unlocked that the player hasn't watched open yet (drives the button glow).</summary>
+        // Drives the glow on the journal button.
         public bool HasNews { get; private set; }
 
         public IEnumerable<string> UnlockedIds => _unlocked;
-
-        // ------------------------------------------------------------------ save / load
 
         public override void SaveData(TagCompound tag)
         {
@@ -60,11 +53,9 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             HasNews = false;
         }
 
-        // ------------------------------------------------------------------ public API
-
         public bool IsUnlocked(string id) => _unlocked.Contains(id);
 
-        /// <summary>Opens an unlock (manual or automatic). Safe to call repeatedly.</summary>
+        // Safe to call repeatedly.
         public void Unlock(string id)
         {
             if (!JournalRegistry.Unlocks.TryGetValue(id, out JournalUnlock unlock))
@@ -76,7 +67,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             Grant(unlock, false);
         }
 
-        /// <summary>Debug: seals an unlock again and makes its reveal replay.</summary>
+        // Debug only. Seals the unlock again and makes the reveal replay.
         public void Relock(string id)
         {
             _unlocked.Remove(id);
@@ -93,15 +84,12 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             RecomputeNews();
         }
 
-        /// <summary>Debug: forget everything.</summary>
         public void ResetAll()
         {
             _unlocked.Clear();
             _revealed.Clear();
             RecomputeNews();
         }
-
-        // ------------------------------------------------------------------ state queries
 
         public JournalState StateOf(JournalPage page)
         {
@@ -166,7 +154,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             return false;
         }
 
-        /// <summary>Called by the journal once a reveal animation has finished.</summary>
         public void MarkRevealed(string key)
         {
             if (_revealed.Add(key))
@@ -187,8 +174,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                 }
             }
         }
-
-        // ------------------------------------------------------------------ polling
 
         public override void PostUpdate()
         {
@@ -212,8 +197,8 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
 
         private void Poll()
         {
-            // The very first poll for a character opens whatever is already true silently, so a veteran
-            // character doesn't get a wall of reveals the moment this system ships.
+            // The first poll for a character unlocks everything that's already true without any reveals or toasts,
+            // so an existing character doesn't get a wall of them right away.
             bool silent = !_initialized;
 
             foreach (JournalUnlock unlock in JournalRegistry.Unlocks.Values)
@@ -291,7 +276,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
         }
     }
 
-    /// <summary>Dev/test command, shipped on purpose: /journal unlock|lock|reset|list</summary>
+    // Dev/test command, left in on purpose.
     public class JournalCommand : ModCommand
     {
         public override CommandType Type => CommandType.Chat;

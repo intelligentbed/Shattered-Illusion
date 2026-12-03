@@ -18,16 +18,13 @@ using ReLogic.Graphics;
 
 namespace ShatteredIllusion.Common.GUI.JournalUI
 {
-    /// <summary>
-    /// Shared sizing for the journal's letterbox bars. Uses Cinema's formula (so both look consistent on any
-    /// aspect ratio) with thinner limits, and respects the player's letterbox config toggle.
-    /// </summary>
+    // Same bar sizing formula as Cinema, just with thinner limits, so the two look consistent on any aspect ratio.
     internal static class JournalBackdrop
     {
         private const float MinBarFraction = 0.04f;
         private const float MaxBarFraction = 0.09f;
 
-        // Height in UI pixels of one journal letterbox bar at full strength, or 0 if letterboxing is disabled.
+        // Returns 0 if the letterbox config toggle is off.
         public static float TargetBarHeight(float uiWidth, float uiHeight)
         {
             if (!Cinema.LetterboxAllowed)

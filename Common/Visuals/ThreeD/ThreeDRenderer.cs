@@ -49,7 +49,6 @@ namespace ShatteredIllusion.Common.Visuals.ThreeD
 
         public static void Remove(IThreeDDrawable drawable)
         {
-            // The list scan only runs when the drawable really was registered.
             if (members.Remove(drawable) && drawables.Remove(drawable))
                 version++;
         }
@@ -200,7 +199,7 @@ namespace ShatteredIllusion.Common.Visuals.ThreeD
                     if (d is not Shape3D { UsingInstancing: true } shape)
                         continue;
 
-                    // only ever turns off, so a shape in two buckets is instanced in both or neither
+                    // The flag is shared between buckets and only ever flips to false, so a shape in two buckets ends up instanced in both or neither.
                     if (shape.Count <= budget)
                         budget -= shape.Count;
                     else

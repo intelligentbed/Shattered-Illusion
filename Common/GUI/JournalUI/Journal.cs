@@ -15,7 +15,6 @@ using Terraria.UI;
 
 namespace ShatteredIllusion.Common.GUI.JournalUI
 {
-    /// <summary>The inventory-side journal button. Position is set by JournalUIState (unchanged).</summary>
     internal class Journal : UIElement
     {
         private const string ClosedTexturePath = "ShatteredIllusion/Assets/UI/Journal_Closed";
@@ -80,12 +79,12 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             CalculatedStyle dimensions = GetDimensions();
             float time = Main.GlobalTimeWrappedHourly;
 
-            // Keep the top-left anchored exactly where it always was; scale/rotate around the sprite's center.
+            // Scale and rotation happen around the sprite's center so the top-left corner stays put.
             Vector2 origin = texture.Size() / 2f;
             Vector2 position = dimensions.Position() + origin;
-            position.Y += (float)Math.Sin(time * 2f) * 1.5f * (1f - _hover); // gentle idle bob
+            position.Y += (float)Math.Sin(time * 2f) * 1.5f * (1f - _hover);
 
-            // Warm halo that breathes on hover and stays lit while the book is open.
+            // Glow on hover, and it stays on while the book is open.
             float glow = Math.Max(_hover * 0.55f, _openGlow * 0.4f);
             if (glow > 0.01f)
             {
@@ -97,7 +96,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                     new Color(255, 176, 96) * (glow * breathe));
             }
 
-            // Gold beacon while something has unlocked that the player hasn't watched open yet.
+            // Gold pulse while there's something unlocked the player hasn't seen revealed yet.
             _hasNews = !_isOpenVisual && Main.LocalPlayer.GetModPlayer<JournalPlayer>().HasNews;
             _newsPulse = MathHelper.Lerp(_newsPulse, _hasNews ? 1f : 0f, 0.1f);
             if (_newsPulse > 0.01f)
@@ -122,7 +121,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
 
             if (_newsPulse > 0.01f)
             {
-                // Small bright pip on the corner.
                 Vector2 pip = position + new Vector2(texture.Width * 0.34f, -texture.Height * 0.34f);
                 int pipSize = (int)(14f * (0.9f + 0.2f * (float)Math.Sin(time * 6f)));
                 spriteBatch.Draw(JournalGfx.Soft, new Rectangle((int)pip.X - pipSize, (int)pip.Y - pipSize, pipSize * 2, pipSize * 2), new Color(255, 232, 160) * _newsPulse);

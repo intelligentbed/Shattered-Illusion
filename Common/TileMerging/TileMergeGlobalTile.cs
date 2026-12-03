@@ -3,7 +3,6 @@ using Terraria.ModLoader;
 
 namespace ShatteredIllusion.Common.TileMerging
 {
-    // Draws the seams and keeps the neighbor cache fresh.
     public class TileMergeGlobalTile : GlobalTile
     {
         // Runs for every drawn tile, so the first check is a single array read.

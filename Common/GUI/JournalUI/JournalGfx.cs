@@ -8,10 +8,10 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
 
     internal static class JournalGfx
     {
-        public static Texture2D Soft;      // soft radial blob (white)
-        public static Texture2D Ring;      // thin glowing ring (white)
-        public static Texture2D Vignette;  // transparent center, black edges
-        public static Texture2D HGradient; // 64x1, opaque on the left fading to clear on the right
+        public static Texture2D Soft;
+        public static Texture2D Ring;
+        public static Texture2D Vignette;
+        public static Texture2D HGradient; // 64x1, opaque on the left and fades out to the right
 
         private static bool _built;
 

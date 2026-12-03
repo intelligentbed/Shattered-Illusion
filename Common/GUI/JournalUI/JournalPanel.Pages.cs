@@ -20,8 +20,8 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
         private const float FadeDur = 1.5f;      
         private const float RevealTail = 0.6f;   
 
-        private static readonly Color FadedInk = new Color(176, 138, 128);    //
-        private static readonly Color MemoryTint = new Color(222, 168, 120);  // dust
+        private static readonly Color FadedInk = new Color(176, 138, 128);
+        private static readonly Color MemoryTint = new Color(222, 168, 120);
 
         private readonly Dictionary<string, float> _revealStart = new Dictionary<string, float>();
         private readonly HashSet<string> _revealBurst = new HashSet<string>();   // reveals whose opening chime already played
@@ -71,8 +71,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             return _clock - start;
         }
 
-        // one page
-
         private void DrawPage(SpriteBatch sb, CalculatedStyle d, int index, bool right, float xs, bool animate, Vector2 mouse)
         {
             JournalPage page = JournalRegistry.Pages[index];
@@ -80,7 +78,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             float py = d.Y + PageTextTop * Scale;
             float textWidth = PageTextWidth * Scale;
 
-            // Page number centered under the page 
             DrawCenteredText(sb, (index + 1).ToString(), px + textWidth * 0.5f, d.Y + 312f * Scale, 0.55f, xs, PageTextColor);
             if (page.IsPadding)
             {
@@ -92,7 +89,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             int n = layout.Lines.Length;
             Point mousePoint = new Point((int)mouse.X, (int)mouse.Y);
 
-            // Work out the state of the heading and every line Index 0 is the heading.
+            // states[0] and keys[0] are the heading, and each body line follows it.
             JournalState pageState = jp.StateOf(page);
             if (pageState == JournalState.Revealing && !animate)
             {
@@ -126,7 +123,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                     }
                     else if (gate != JournalState.Open)
                     {
-                        st = JournalState.Locked; // a sealed paragraph waits for its own turn
+                        st = JournalState.Locked; // still sealed even while the rest of the page reveals
                         key = null;
                     }
                 }
@@ -135,7 +132,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                 keys[i + 1] = key;
             }
 
-            // Collect reveal units (the page itself and/or individual paragraphs) and advance their clocks
+            // A reveal unit is either the whole page or a single gated paragraph, and everything in a unit reveals together.
             _units.Clear();
             for (int k = 0; k <= n; k++)
             {
@@ -180,7 +177,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                 }
             }
 
-            // heading + divider Sealed text isn't drawn at all cause thalll be ASS and weird
+            // Sealed text isn't drawn at all because it looks weird.
             DrawStateLine(sb, layout.Heading, layout.HeadingX, MapX(px, py), TitleColor, TitleScale, xs, states[0], FindUnit(keys[0]));
 
             float dividerAlpha = states[0] == JournalState.Open ? 1f
@@ -192,7 +189,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                     PageTextColor * (0.8f * dividerAlpha * _alpha));
             }
 
-            // Body
             float y = py + 44f;
             for (int i = 0; i < n; i++)
             {
@@ -200,7 +196,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                 float lineY = y + i * PageLineHeight;
                 DrawStateLine(sb, line.Text, line.CharX, MapX(px, lineY), PageTextColor, PageTextScale, xs, states[i + 1], FindUnit(keys[i + 1]));
 
-                // A sealed paragraph is invisible but hovering where it sits still says how to open it
+                // Sealed paragraphs are invisible, but hovering where one sits still shows how to open it.
                 if (animate && line.GateId != null && states[i + 1] == JournalState.Locked &&
                     new Rectangle((int)px, (int)lineY, (int)textWidth, (int)PageLineHeight).Contains(mousePoint))
                 {
@@ -208,14 +204,13 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                 }
             }
 
-            // Hovering a sealed (blank) page shows its hint as a tooltip.
             if (animate && pageState == JournalState.Locked &&
                 new Rectangle((int)px, (int)py, (int)textWidth, (int)(PageLineHeight * 16f)).Contains(mousePoint))
             {
                 _hoverHint = JournalText.LockedHint(page);
             }
 
-            //The haze of remembering, over everything.
+            // Drawn last so the haze sits on top of the text.
             foreach (RevealUnit unit in _units)
             {
                 DrawMemoryHaze(sb, d, px, py, textWidth, xs, unit);
@@ -223,8 +218,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
         }
 
         private RevealUnit FindUnit(string key) => key == null ? null : _units.Find(u => u.Key == key);
-
-        // text in each state
 
         private void DrawStateLine(SpriteBatch sb, string text, float[] charX, Vector2 pos, Color color, float scale, float xs,
             JournalState state, RevealUnit unit)
@@ -246,7 +239,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             unit.Running += len;
         }
 
-        // Smooth 0..1 ramp
         private static float Smooth(float t)
         {
             t = MathHelper.Clamp(t, 0f, 1f);
@@ -254,7 +246,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
         }
 
         // When letter number `index` (of `total`) starts to surface, in seconds after the intro.
-        // Mostly left-to-right with a lot of noise, so it reads as recollection, not typing.
+        // Mostly left to right with a lot of noise, so it doesn't look like typing.
         private static float CharStart(int index, int total, float spread)
         {
             float order = index / (float)Math.Max(1, total - 1);
@@ -299,14 +291,13 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             }
         }
 
-        // One letter coming into focus: a warm smudge of light, a double image that converges, a slow rise into place,
-        // and ink that goes from faded to full.
+        // One letter fading in: a glow behind it, a doubled copy that pulls together, and a small drop into place while the ink goes from faded to full.
         private void DrawSurfacingChar(SpriteBatch sb, string ch, Vector2 at, float width, Color ink, float scale, float xs, float p, int seed)
         {
             float e = Smooth(p);
             float inv = 1f - e;
             float alpha = (float)Math.Pow(p, 1.6);
-            float waver = 0.88f + 0.12f * (float)Math.Sin(_clock * 3.1f + seed * 1.7f); // a letter that isn't quite sure yet
+            float waver = 0.88f + 0.12f * (float)Math.Sin(_clock * 3.1f + seed * 1.7f);
             Color color = Color.Lerp(FadedInk, ink, e);
 
             int halo = (int)((18f + 24f * inv) * xs);
@@ -317,7 +308,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             float angle = (Hash(seed * 31 + 5) % 628u) / 100f;
             Vector2 dir = new Vector2((float)Math.Cos(angle) * xs, (float)Math.Sin(angle));
             float spread = inv * inv * 7f;
-            Vector2 rise = new Vector2(0f, inv * 4f); // settles downward into its line
+            Vector2 rise = new Vector2(0f, inv * 4f);
 
             DrawText(sb, ch, at + rise + dir * spread, color * (0.30f * alpha * waver), scale, xs, alpha * 0.3f);
             DrawText(sb, ch, at + rise - dir * spread * 0.7f, color * (0.22f * alpha * waver), scale, xs, alpha * 0.2f);
@@ -335,8 +326,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             return x;
         }
 
-        // the haze (from grounded)
-
         private void DrawMemoryHaze(SpriteBatch sb, CalculatedStyle d, float px, float py, float textWidth, float xs, RevealUnit unit)
         {
             float rise = Smooth(unit.T / 0.9f);
@@ -352,7 +341,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             float cy = py + height * 0.45f;
             float breathe = 0.85f + 0.15f * (float)Math.Sin(_clock * 1.3f);
 
-            // Two overlapping blooms so the edges stay feathered
+            // Two overlapping glows so the edges stay soft.
             sb.Draw(JournalGfx.Soft,
                 new Rectangle((int)(cx - (textWidth * 0.75f) * xs), (int)(cy - height * 0.6f), (int)(textWidth * 1.5f * xs), (int)(height * 1.2f)),
                 MemoryTint * (0.30f * k * breathe * _alpha));
@@ -430,7 +419,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             return layout;
         }
 
-        // x offset (unscaled font units) of every character boundary, so partial lines can be positioned exactly
+        // Offset of every character boundary (unscaled), so partially revealed lines can be positioned exactly.
         private static float[] MeasurePrefixes(DynamicSpriteFont font, string text)
         {
             float[] x = new float[text.Length + 1];

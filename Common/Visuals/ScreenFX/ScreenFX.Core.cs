@@ -116,6 +116,7 @@ namespace ShatteredIllusion.Common.Visuals
         private static readonly bool[] have = new bool[3];
         private static readonly List<ScreenShader> customs = new List<ScreenShader>();
         private static bool registered;
+        // Set whenever a track starts. Update skips all the work while it's false.
         private static bool wake;
         private static int mode = -1;
 
@@ -124,8 +125,6 @@ namespace ShatteredIllusion.Common.Visuals
         private static bool reduceFlash;
 
         public static bool Allowed => allowed;
-
-        // ---- spawning ----
 
         private static ScreenHandle Spawn(Track t, bool merge)
         {
@@ -190,8 +189,6 @@ namespace ShatteredIllusion.Common.Visuals
 
             return new ScreenHandle(free, t.Id);
         }
-
-        // ---- envelope ----
 
         private static void Restart(ref Track t)
         {
@@ -271,8 +268,6 @@ namespace ShatteredIllusion.Common.Visuals
                     break;
             }
         }
-
-        // ---- per frame ----
 
         internal static void Update()
         {
@@ -445,8 +440,6 @@ namespace ShatteredIllusion.Common.Visuals
 
             return e;
         }
-
-        // ---- filters ----
 
         // A missing cheaper pass falls back to the next heavier one.
         private static void SetMode(int want)

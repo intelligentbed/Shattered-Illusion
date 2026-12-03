@@ -76,7 +76,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
 
         public override void OnWorldLoad()
         {
-            // The journal tracks when the player entered the world, so it can show a "new content" toast for any pages that were added since the last time they played.
+            // JournalPlayer waits a bit after this before it starts polling unlock conditions.
             JournalPlayer.WorldEnterTick = Main.GameUpdateCount;
         }
 
@@ -94,7 +94,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                 _journalInterface?.Update(gameTime);
             }
 
-            // While the journal is up, the mouse belongs to the UI (no swinging items behind it).
+            // Stops items from swinging behind the journal.
             if (JournalState.IsOpen)
             {
                 Main.LocalPlayer.mouseInterface = true;

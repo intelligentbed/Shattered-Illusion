@@ -44,9 +44,8 @@ namespace ShatteredIllusion.Common.Visuals
 
     public static partial class Cinema
     {
-        // Letterbox bars aim for a cinematic frame ratio instead of a fixed fraction of the screen height.
-        // The max matches the old fixed 12%, so 16:9 and narrower screens look exactly as before;
-        // ultrawide screens (already close to cinematic) get thinner bars.
+        // Bars aim for a cinematic frame ratio instead of a fixed fraction of the screen height. The max is the
+        // old fixed 12%, so 16:9 and narrower look the same as before, and ultrawide gets thinner bars.
         private const float CinematicAspect = 2.39f;
         private const float LetterboxMinFraction = 0.04f;
         private const float LetterboxMaxFraction = 0.12f;
@@ -106,7 +105,6 @@ namespace ShatteredIllusion.Common.Visuals
             return MathHelper.Clamp(needed, uiHeight * minFraction, uiHeight * maxFraction);
         }
 
-        // Height in UI pixels of the letterbox bars being drawn right now (0 when none are showing).
         public static float CurrentLetterboxHeight()
         {
             if (Main.dedServ || letterbox <= 0.005f)
@@ -122,7 +120,7 @@ namespace ShatteredIllusion.Common.Visuals
             punchZoom > 0.001f || focusWeight > 0.001f || vignette > 0.001f || flashAlpha > 0.001f || titleTimer > 0 ||
             offsetMod != null;
 
-        // If none of the watched NPC types are alive, everything eases out.
+        // Once none of the watched NPC types are alive, everything eases out.
         public static void Watch(int npcType) => watchedNpcs.Add(npcType);
 
         public static void Letterbox(bool on, int autoReleaseFrames = 0)
@@ -398,7 +396,6 @@ namespace ShatteredIllusion.Common.Visuals
             ScreenFX.Ripple(pos, 520f * power, 28, 0.8f * power);
         }
 
-        // Camera work, ring, upward sparks, optional dust debris and ground skirt.
         // ground = true flattens the ring into a ground-hugging ellipse; false gives a full circle.
         public static void Impact(Vector2 pos, float power, ImpactStyle style = null, bool ground = true)
         {
@@ -420,7 +417,6 @@ namespace ShatteredIllusion.Common.Visuals
 
             VisualFX.Ring(ringPos, 150f * power, style.InnerRing, 20, flatten);
 
-            // Only the big moments get a second, wider ring.
             if (power >= 1.5f)
                 VisualFX.Ring(ringPos, 250f * power, style.OuterRing, 32, flatten);
 

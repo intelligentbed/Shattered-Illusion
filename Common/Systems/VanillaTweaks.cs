@@ -7,15 +7,10 @@ using Terraria.ModLoader;
 
 namespace ShatteredIllusion.Common.Systems
 {
-    /// <summary>
-    /// Makes boss summoning items reusable instead of consumed on use.
-    /// Works for vanilla and modded summons that register in
-    /// <see cref="ItemID.Sets.SortingPriorityBossSpawns"/>.
-    /// </summary>
+    // Makes boss summons reusable. Works for vanilla and modded ones that are in ItemID.Sets.SortingPriorityBossSpawns.
     public class NonConsumableBossSummons : GlobalItem
     {
-        // Event starters share the boss spawn sorting set but are not boss summons.
-        // Remove an entry here to make that item reusable too.
+        // Event starters are in the same sorting set but aren't boss summons. Remove an entry to make that item reusable too.
         private static readonly int[] EventStarters =
         {
             ItemID.GoblinBattleStandard,
@@ -51,19 +46,14 @@ namespace ShatteredIllusion.Common.Systems
         }
     }
 
-    /// <summary>
-    /// Adds the Cha Crown to King Slime's Treasure Bag.
-    ///
-    /// First it tries to join the bag's existing "one of these" pool (so the crown competes with
-    /// the vanilla pick instead of dropping on top of it). If it can't find that pool, it falls
-    /// back to its own separate 1-in-FallbackChance roll so it still drops.
-    /// </summary>
+    // Adds the Cha Crown to King Slime's bag. It joins the bag's existing pick-one pool so it competes with the
+    // vanilla items instead of dropping on top of them. If that pool can't be found, it gets its own roll instead.
     public class KingSlimeBagLoot : GlobalItem
     {
-        // Used only if the bag's pick-one rule can't be found.
-        private const int FallbackChance = 3; // 1 in 3 bags
+        // 1 in this many bags. Only used if the pick-one pool can't be found.
+        private const int FallbackChance = 3;
 
-        // Items we expect to see in the bag's pick-one pool, used to recognise the right rule.
+        // Vanilla items in the bag's pick-one pool, used to tell which rule is the right one.
         private static readonly int[] PoolAnchors =
         {
             ItemID.SlimeHook,
@@ -142,7 +132,7 @@ namespace ShatteredIllusion.Common.Systems
             if (!BossAlive || npc.boss || npc.friendly || npc.townNPC)
                 return;
 
-            // refund 3 of every 4 ticks of despawn timer
+            // Slows the despawn timer to a quarter speed while a boss is alive.
             if (npc.timeLeft < NPC.activeTime && Main.GameUpdateCount % 4 != 0)
                 npc.timeLeft++;
         }

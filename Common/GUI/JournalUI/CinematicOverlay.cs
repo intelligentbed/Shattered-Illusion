@@ -53,8 +53,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             _eased = JournalGfx.EaseOutCubic(MathHelper.Clamp(rawProgress, 0f, 1f));
         }
 
-        // Only intercept clicks once the backdrop is actually visible. It covers the whole screen,
-        // so this doesn't depend on the element's cached size.
+        // Only grabs clicks once the backdrop is visible. It covers the whole screen, so the element's cached size doesn't matter.
         public override bool ContainsPoint(Vector2 point)
         {
             return _eased > 0.5f;
@@ -65,8 +64,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             return new CalculatedStyle(0f, 0f, Main.screenWidth / Main.UIScale, Main.screenHeight / Main.UIScale);
         }
 
-        // Screen size in UI units, read straight from Main so it can never be stale.
-        // Padded a couple of pixels so rounding can't leave an uncovered strip at the right or bottom.
+        // Padded a couple of pixels so rounding can't leave a gap at the right or bottom.
         private static Rectangle ScreenRect()
         {
             float w = Main.screenWidth / Main.UIScale;
@@ -90,7 +88,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                 return;
             }
 
-            // Dust is part of the cinematic dressing; skip the work entirely if the player turned that off.
+            // Dust is skipped entirely if cinematics are turned off.
             if (!Cinema.Enabled)
             {
                 _motesSeeded = false;
@@ -99,7 +97,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
 
             CalculatedStyle dims = ScreenDims();
 
-            // Keep dust density and size consistent across resolutions and aspect ratios.
+            // Scales dust count and size with the screen so it looks the same at any resolution.
             float areaRatio = dims.Width * dims.Height / (1920f * 1080f);
             _activeMotes = Math.Clamp((int)(MotesPer1080p * areaRatio), 24, MoteCount);
             _sizeScale = MathHelper.Clamp(dims.Height / 1080f, 0.7f, 1.6f);
@@ -152,14 +150,12 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             Rectangle full = ScreenRect();
             Texture2D pixel = TextureAssets.MagicPixel.Value;
 
-            // Dim the world, then push the edges darker.
             spriteBatch.Draw(pixel, full, Color.Black * (_eased * MaxDarkenAlpha));
             if (Cinema.VignetteAllowed)
             {
                 spriteBatch.Draw(JournalGfx.Vignette, full, Color.White * (_eased * 0.9f));
             }
 
-            // Dust motes catching the lamp light (only seeded/updated while cinematics are enabled).
             int moteCount = _motesSeeded && Cinema.Enabled ? _activeMotes : 0;
             for (int i = 0; i < moteCount; i++)
             {
@@ -173,8 +169,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                     color);
             }
 
-            // Letterbox bars slide in from the top and bottom. They aim for a cinematic aspect ratio, but
-            // stay thin on screens that are already ultrawide and never eat too much of a tall/narrow one.
+            // Bars aim for a cinematic aspect ratio but stay thin on ultrawide screens and capped on tall ones (see JournalBackdrop).
             int barHeight = (int)(JournalBackdrop.TargetBarHeight(dims.Width, dims.Height) * _eased);
             if (barHeight > 0)
             {

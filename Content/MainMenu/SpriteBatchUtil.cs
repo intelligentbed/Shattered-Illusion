@@ -5,9 +5,6 @@ using Terraria;
 
 namespace ShatteredIllusion.Content.MainMenu
 {
-    /// <summary>
-    /// Provides defensive SpriteBatch state helpers and screen-size helpers for menu drawing.
-    /// </summary>
     internal static class SpriteBatchUtil
     {
         // The menu layout is designed for this many UI units and scaled from there.

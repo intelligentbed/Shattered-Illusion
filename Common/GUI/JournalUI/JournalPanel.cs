@@ -29,12 +29,12 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             PitchVariance = 0.12f
         };
 
-        // Layout (texture-space pixels, multiplied by Scale). Tune these to match your art.
-        // Measured from the new open-book sprite (586 x 416). If the PNG's real size differs, change these two.
+        // Layout is in texture-space pixels (multiplied by Scale), measured from the 586 x 416 open-book sprite.
+        // If the PNG's real size is different, change TextureWidth and TextureHeight.
         private const float Scale = 1.5f;
         private const float TextureWidth = 586f;
         private const float TextureHeight = 416f;
-        private const float SpineCenterX = 293.5f;  // center of the gap between the two pages (measured)
+        private const float SpineCenterX = 293.5f;  // center of the gap between the two pages
 
         // Text columns (texture px). Measured paper: left x 20..289, right x 298..567.
         private const float LeftPageX = 40f;
@@ -149,8 +149,8 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
 
         private bool Interactive => _isOpen && _progress >= 0.98f && !_flipping;
 
-        // The book is laid out at a fixed "design size" and then scaled as a whole to fit the screen
-        // (see UpdateFit). These helpers convert between screen/UI space and that design space.
+        // The book is laid out at a fixed design size and then scaled as a whole to fit the screen.
+        // UpdateFit works out that scale, and ToDesignSpace undoes it for mouse input.
         private void UpdateFit()
         {
             float uiWidth = Main.screenWidth / Main.UIScale;
@@ -350,8 +350,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             _spineX = d.X + SpineCenterX * Scale;
             Vector2 center = d.Center();
 
-            // The book rises into place with a slight tilt and a small overshoot on the zoom.
-            // _fit scales the whole book to the scree
+            // The book rises into place with a slight tilt and a small overshoot on the zoom. _fit scales it to the screen.
             float zoom = MathHelper.Lerp(0.82f, 1f, JournalGfx.EaseOutBack(p)) * _fit;
             float tilt = (1f - eased) * -0.06f;
             float rise = (1f - eased) * (Main.screenHeight / Main.UIScale) * 0.25f;
@@ -364,14 +363,13 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                 Matrix.CreateTranslation(center.X, center.Y + rise, 0f) *
                 Main.UIScaleMatrix;
 
-            // Restart the batch with the book's transform on it.
+            // Restart the batch with the book's transform, then put the normal UI one back afterward.
             spriteBatch.End();
             spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.SamplerStateForCursor,
                 DepthStencilState.None, RasterizerState.CullCounterClockwise, null, transform);
 
             DrawBook(spriteBatch, d);
 
-            // Put the batch back the way the rest of the UI expects it.
             spriteBatch.End();
             spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.SamplerStateForCursor,
                 DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.UIScaleMatrix);
@@ -382,7 +380,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             float time = Main.GlobalTimeWrappedHourly;
             bool interactive = Interactive;
 
-            // Contact shadow under the book.
             sb.Draw(JournalGfx.Soft,
                 new Rectangle((int)(d.X - d.Width * 0.08f), (int)(d.Y + d.Height * 0.8f), (int)(d.Width * 1.16f), (int)(d.Height * 0.32f)),
                 Color.Black * (0.55f * _alpha));
@@ -522,7 +519,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                 freeEdge = onRight ? _spineX + dist1 : _spineX - dist1;
             }
 
-            // Shadow the leaf casts on the page beneath it.
             int shadowWidth = (int)(36f * Scale);
             int shadowHeight = (int)(PaperBottomAtOuter * Scale - PaperTop * Scale - 24f);
             if (onRight)
@@ -536,10 +532,8 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                     Color.Black * (0.35f * lift * _alpha), 0f, Vector2.Zero, SpriteEffects.FlipHorizontally, 0f);
             }
 
-            // Page content, squashed horizontally with the leaf.
             DrawSide(sb, d, spread, onRight, xs, false, mouse);
 
-            // Bright free edge.
             int edgeX = onRight ? (int)freeEdge - 2 : (int)freeEdge;
             int edgeTop = (int)(top + 6f * Scale);
             sb.Draw(pixel, new Rectangle(edgeX, edgeTop, 2, outerBottom - edgeTop - (int)(40f * Scale)), Color.White * (0.4f * _alpha));
@@ -611,7 +605,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             Vector2 symbolCenter = new Vector2(centerX, topY + 48f * Scale + symbolSize * 0.5f);
             Vector2 mapped = MapX(symbolCenter.X, symbolCenter.Y);
 
-            // Pulsing aura behind the emblem.
             float aura = 0.7f + 0.3f * (float)Math.Sin(time * 1.4f);
             int auraSize = (int)(symbolSize * 1.8f);
             int auraWidth = Math.Max(1, (int)(auraSize * xs));
@@ -731,7 +724,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
 
                 if (news)
                 {
-                    // Pulsing "New" tag with a warm glow on chapters with something freshly unlocked.
+                    // "New" tag on chapters with something freshly unlocked.
                     string tag = JournalText.Ui("New");
                     float pulse = 0.65f + 0.35f * (float)Math.Sin(_clock * 5f);
                     float tagWidth = font.MeasureString(tag).X * 0.6f;

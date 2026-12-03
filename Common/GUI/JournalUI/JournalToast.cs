@@ -90,6 +90,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
 
             Pending.Enqueue(subject);
 
+            // If one is already on screen, shorten how long it holds so the queued one doesn't wait around.
             if (_current != null && _current.Age < _current.DissolveStart)
             {
                 _current.DissolveStart = Math.Max(_current.Age, Math.Min(_current.DissolveStart, _current.SurfaceEnd + HoldQueuedSeconds));
@@ -110,6 +111,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                 return;
             }
 
+            // Timed with a stopwatch and capped, so a lag spike doesn't jump the animation ahead.
             long now = Stopwatch.GetTimestamp();
             float dt = Math.Min((now - _last) / (float)Stopwatch.Frequency, 0.05f);
             _last = now;
@@ -125,6 +127,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
 
                 _current = Build(Pending.Dequeue(), font);
                 SoundEngine.PlaySound(Chime with { Volume = 0.45f, Pitch = 0.35f });
+                // _last is stale from the previous toast, so don't let that time count here.
                 dt = 0f;
             }
 
@@ -143,6 +146,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             float uiWidth = Main.screenWidth / Main.UIScale;
             float uiHeight = Main.screenHeight / Main.UIScale;
 
+            // k fades everything in and out. forget is the dissolve at the end.
             float k = Math.Min(Smooth(t / HazeRise), Smooth((m.Life - t) / HazeClear));
             float forget = Smooth((t - m.DissolveStart) / 1.2f);
             float cx = uiWidth / 2f;
@@ -156,6 +160,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             DrawHaze(sb, cx, baseY + m.FrameTop + m.FrameHeight / 2f, Math.Max(420f, m.Width * 1.6f), m.FrameHeight * 1.5f, k, t);
             DrawIcon(sb, new Vector2(cx, baseY + m.IconY), t, m.DissolveStart);
 
+            // The bar can only drain at a fixed speed, so it doesn't jump when Push cuts the hold short.
             float barTarget = 1f - MathHelper.Clamp((t - 0.9f) / (m.DissolveStart - 0.9f), 0f, 1f);
             m.Bar = Math.Max(barTarget, m.Bar - dt * 1.5f);
             DrawFrame(sb, cx, baseY, m, t, k * (1f - forget));
@@ -179,6 +184,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                         continue;
                     }
 
+                    // Every letter gets its own random start and forget time so the text surfaces and dissolves unevenly.
                     int seed = line.Seed * 1000 + i;
                     float start = line.Start + line.Spread * i / Math.Max(1, line.Text.Length - 1) + Hash(seed * 7 + 3) % 120u / 1000f;
                     float forgetAt = m.DissolveStart + Hash(seed * 13 + 9) % 700u / 1000f * (ForgetSpan / 0.7f);
@@ -251,6 +257,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
 
         private static Line MakeLine(DynamicSpriteFont font, string text, float scale, float y, float start, float spread, Color ink, int seed)
         {
+            // x[i] is where character i starts. Measuring prefixes instead of single characters keeps the kerning right.
             float[] x = new float[text.Length + 1];
             for (int i = 1; i <= text.Length; i++)
             {
@@ -425,6 +432,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             float spread = inv * inv * 7f + q * q * 9f;
             Vector2 rise = new Vector2(0f, inv * 4f - q * 12f);
 
+            // The two offset copies are the double image that pulls together as the letter settles.
             sb.DrawString(font, ch, at + rise + dir * spread, color * (0.30f * alpha * waver), 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
             sb.DrawString(font, ch, at + rise - dir * spread * 0.7f, color * (0.22f * alpha * waver), 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
             Utils.DrawBorderString(sb, ch, at + rise, color * (alpha * waver), scale);
@@ -436,6 +444,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             return t * t * (3f - 2f * t);
         }
 
+        // Cheap integer hash, so letters and motes get stable random values without storing any.
         private static uint Hash(int value)
         {
             uint x = unchecked((uint)value);

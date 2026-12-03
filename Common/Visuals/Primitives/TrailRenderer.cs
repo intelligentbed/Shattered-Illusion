@@ -7,11 +7,10 @@ using Terraria.ModLoader;
 
 namespace ShatteredIllusion.Common.Visuals.Primitives
 {
-    // Ribbon trails drawn as a triangle strip with BasicEffect (no custom shader needed).
-    // Call with the SpriteBatch ended: wrap in `using (DrawUtils.Additive(sb)) { }` is NOT enough (it begins a batch); end the batch, draw, then Begin again.
-    //   // in PreDraw, after pushing points into a PosHistory:
+    // Ribbon trails drawn as a triangle strip with BasicEffect, so no custom shader.
+    // The SpriteBatch has to be ended before Draw and begun again after. DrawUtils.Additive isn't enough since it begins a batch.
     //   TrailRenderer.Draw(history, t => 18f * (1f - t), t => Color.Orange * (1f - t), additive: true);
-    // t runs 0 (newest/head) -> 1 (oldest/tail). Positions are WORLD space.
+    // t runs 0 (newest/head) to 1 (oldest/tail). Positions are world space.
     public sealed class TrailRenderer : ModSystem
     {
         private static BasicEffect effect;
@@ -89,7 +88,6 @@ namespace ShatteredIllusion.Common.Visuals.Primitives
             effect.TextureEnabled = texture != null;
             effect.Texture = texture;
 
-            // The strip needs its own draw state; the caller must have ended its SpriteBatch (use DrawUtils.With / a BatchScope).
             BlendState oldBlend = gd.BlendState;
             RasterizerState oldRaster = gd.RasterizerState;
             gd.BlendState = additive ? BlendState.Additive : BlendState.AlphaBlend;

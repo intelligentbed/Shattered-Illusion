@@ -8,24 +8,14 @@ using Terraria.ModLoader;
 
 namespace ShatteredIllusion.Common.GUI.JournalUI
 {
-    // ============================================================================================
-    //  Data model + registry for the journal.
-    //
-    //  You never need to touch this file to add content. Edit JournalContent.cs (declare chapters,
-    //  pages and locks) and the localization hjson (write the text).
-    // ============================================================================================
+    // Adding content doesn't need anything in this file. Chapters, pages and locks go in JournalContent.cs and the text goes in the hjson.
 
-    /// <summary>
-    /// Something a page, chapter or paragraph can be locked behind. Create one with
-    /// <see cref="JournalBuilder.Unlock(string)"/> (manual) or
-    /// <see cref="JournalBuilder.Unlock(string, Func{Player, bool})"/> (automatic, checked a few times a second).
-    /// Unlocks are stored per player and never re-lock on their own.
-    /// </summary>
+    // Automatic unlocks get checked a few times a second. Unlocks are saved per player and never re-lock on their own.
     public sealed class JournalUnlock
     {
         public string Id { get; }
 
-        /// <summary>Null for manual unlocks (those only open when you call <c>JournalPlayer.Local.Unlock(id)</c>).</summary>
+        // Null for manual unlocks, which only open when you call JournalPlayer.Local.Unlock(id).
         internal Func<Player, bool> Condition { get; }
 
         public bool IsManual => Condition == null;
@@ -44,7 +34,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
         internal readonly List<JournalPage> PageList = new List<JournalPage>();
         internal bool StartOnLeft;
 
-        /// <summary>Index (into the flat page list) of this chapter's first page.</summary>
         public int FirstPageIndex { get; internal set; }
 
         public IReadOnlyList<JournalPage> Pages => PageList;
@@ -55,31 +44,27 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
         public string Id { get; internal set; }
         public JournalChapter Chapter { get; internal set; }
 
-        /// <summary>Position in the flat page list (0 = first page of the book, left side).</summary>
         public int Index { get; internal set; }
 
-        /// <summary>A blank filler page inserted so a chapter can start on a left-hand page.</summary>
+        // Blank filler page so a chapter can start on the left.
         public bool IsPadding { get; internal set; }
 
-        /// <summary>Everything this page needs: its chapter's locks plus its own. Empty = always open.</summary>
+        // The chapter's locks plus the page's own. Empty means always open.
         internal JournalUnlock[] Locks = Array.Empty<JournalUnlock>();
 
-        /// <summary>Unique, stable key used for saving "already revealed" state: "Chapter.Page".</summary>
+        // Used as the save key for the "already revealed" state.
         public string Key => IsPadding ? null : Chapter.Id + "." + Id;
 
         public bool IsFirstInChapter => !IsPadding && Chapter.PageList.Count > 0 && Chapter.PageList[0] == this;
     }
 
-    /// <summary>Fluent builder handed to <see cref="JournalContent.Define"/>.</summary>
     public sealed class JournalBuilder
     {
         internal readonly List<JournalChapter> Chapters = new List<JournalChapter>();
         internal readonly Dictionary<string, JournalUnlock> Unlocks = new Dictionary<string, JournalUnlock>();
 
-        /// <summary>A manual unlock: opens only when you call <c>JournalPlayer.Local.Unlock(id)</c>.</summary>
         public JournalUnlock Unlock(string id) => Register(id, null);
 
-        /// <summary>An automatic unlock: opens the first time <paramref name="condition"/> returns true for the local player.</summary>
         public JournalUnlock Unlock(string id, Func<Player, bool> condition) => Register(id, condition ?? throw new ArgumentNullException(nameof(condition)));
 
         public ChapterBuilder Chapter(string id) => AddChapter(id, null);
@@ -104,7 +89,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             if (Chapters.Any(c => c.Id == id))
             {
                 Warn($"Chapter id '{id}' was declared twice; the second declaration is ignored.");
-                return new ChapterBuilder(this, new JournalChapter { Id = id });   // detached; swallowed
+                return new ChapterBuilder(this, new JournalChapter { Id = id });   // detached so the duplicate gets thrown away
             }
 
             JournalChapter chapter = new JournalChapter { Id = id };
@@ -134,17 +119,14 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             _chapter = chapter;
         }
 
-        /// <summary>Add an always-open page.</summary>
         public ChapterBuilder Page(string id) => AddPage(id, null);
 
-        /// <summary>Add a page locked behind a shared, named unlock.</summary>
         public ChapterBuilder Page(string id, JournalUnlock lockedBy) => AddPage(id, lockedBy);
 
-        /// <summary>Add a page that opens the first time the condition is true, e.g. <c>.Page("Secret", p => NPC.downedBoss1)</c>.</summary>
         public ChapterBuilder Page(string id, Func<Player, bool> lockedUntil)
             => AddPage(id, _owner.Register(_chapter.Id + "." + id, lockedUntil));
 
-        /// <summary>Make this chapter begin on a left-hand page (a blank page is inserted if needed).</summary>
+        // Adds a blank page first if the chapter would otherwise start on the right.
         public ChapterBuilder StartOnLeft()
         {
             _chapter.StartOnLeft = true;
@@ -169,7 +151,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
         }
     }
 
-    /// <summary>The built, flattened journal. Rebuilt on mod load.</summary>
     internal static class JournalRegistry
     {
         public static JournalChapter[] Chapters { get; private set; } = Array.Empty<JournalChapter>();
@@ -218,22 +199,17 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             Unlocks = new Dictionary<string, JournalUnlock>();
         }
 
-        /// <summary>Chapters that contain a page opened by this unlock (used for the "Journal updated" toast).</summary>
+        // Used by the "Journal updated" toast.
         public static IEnumerable<JournalChapter> ChaptersUsing(string unlockId)
         {
             return Chapters.Where(c => c.PageList.Any(p => p.Locks.Any(l => l.Id == unlockId)));
         }
     }
 
-    // ============================================================================================
-    //  Localization access. Every string the journal shows lives in the hjson under
-    //  Mods.ShatteredIllusion.Journal (see Localization/en-US_Mods.ShatteredIllusion.Journal.hjson).
-    // ============================================================================================
-
     internal readonly struct BodyParagraph
     {
         public readonly string Text;
-        /// <summary>Unlock id when the paragraph starts with [[UnlockId]]; null otherwise.</summary>
+        // Set when the paragraph starts with [[UnlockId]], null otherwise.
         public readonly string GateId;
 
         public BodyParagraph(string text, string gateId)
@@ -251,7 +227,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
         private static readonly Dictionary<JournalPage, BodyParagraph[]> BodyCache = new Dictionary<JournalPage, BodyParagraph[]>();
         private static string _cacheCulture;
 
-        /// <summary>Changes whenever the language does; caches keyed on text should be dropped when it changes.</summary>
+        // Changes with the language, so text caches know when to throw themselves out.
         public static string CultureStamp => Language.ActiveCulture?.Name ?? string.Empty;
 
         private static void EnsureFreshCache()
@@ -272,7 +248,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
 
         private static string PageBase(JournalPage page) => $"{Root}.Chapters.{page.Chapter.Id}.Pages.{page.Id}";
 
-        /// <summary>The page's own title, or null when it doesn't define one (then the chapter title is used).</summary>
+        // Null when the page has no title of its own, in which case Heading falls back to the chapter title.
         public static string PageTitle(JournalPage page)
         {
             string key = PageBase(page) + ".Title";
@@ -291,7 +267,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             return page.IsFirstInChapter ? chapterTitle : Ui("Continued", chapterTitle);
         }
 
-        /// <summary>Body text split into paragraphs, with any [[UnlockId]] gate prefix peeled off.</summary>
+        // Splits the body into paragraphs and strips off any [[UnlockId]] prefix.
         public static BodyParagraph[] Body(JournalPage page)
         {
             EnsureFreshCache();
@@ -316,7 +292,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             return result;
         }
 
-        /// <summary>What to tell the player about how to open a locked page.</summary>
         public static string LockedHint(JournalPage page)
         {
             string key = PageBase(page) + ".LockedHint";
@@ -325,7 +300,7 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
                 return Language.GetTextValue(key);
             }
 
-            // Fall back to the hint of the first lock that has one (newest lock first: it's the most specific).
+            // Goes through the locks newest first, since the last one added is the most specific.
             for (int i = page.Locks.Length - 1; i >= 0; i--)
             {
                 string hint = HintFor(page.Locks[i].Id);
@@ -338,7 +313,6 @@ namespace ShatteredIllusion.Common.GUI.JournalUI
             return Ui("DefaultHint");
         }
 
-        /// <summary>Hint for a named unlock (Journal.Unlocks.&lt;Id&gt;.Hint), or null if none was written.</summary>
         public static string HintFor(string unlockId)
         {
             string key = $"{Root}.Unlocks.{unlockId}.Hint";

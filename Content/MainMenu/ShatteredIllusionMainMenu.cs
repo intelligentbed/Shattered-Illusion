@@ -29,9 +29,6 @@ namespace ShatteredIllusion.Content.MainMenu
 
         public override int Music => MusicID.Title;
 
-        // Intro timeline, in seconds at normal speed. The logo is a shattered picture: horizontal
-        // shards slide back together, and a faint red/cyan double image closes up with them.
-        // Once it is whole, a light sweep runs across it like a crack of light.
         private const int ShardCount = 8;
         private const float ShardStagger = 0.05f;
         private const float ShardTravel = 0.5f;
@@ -43,12 +40,11 @@ namespace ShatteredIllusion.Content.MainMenu
         private const float ChromaStart = 10f;
         private const float ChromaAlpha = 0.35f;
 
-        // Coming back from another menu replays a faster version so it does not get old.
+        // Coming back from another menu replays a faster version
         private const float ReplaySpeed = 2.1f;
         private const float FirstEntranceDelay = 0.4f;
         private const float ReplayEntranceDelay = 0.12f;
 
-        // Idle: slow float, and the light sweep every so often.
         private const float FloatAmplitude = 4f;
         private const float FloatSpeed = 1.1f;
 
@@ -78,13 +74,12 @@ namespace ShatteredIllusion.Content.MainMenu
 
         private const float VignetteAlpha = 0.18f;
 
-        // Freeze time at midday for a static background.
         private const double FrozenTimeOfDay = 27000;
 
         private static readonly BlendState ReturnBlendState = BlendState.AlphaBlend;
         private static readonly SamplerState ReturnSamplerState = SamplerState.LinearClamp;
 
-        // Additive for premultiplied textures, used for the ghosts and the shine.
+        // Additive for premultiplied textures, used for the ghosts and the shine
         private static readonly BlendState PremultipliedAdditive = new()
         {
             ColorSourceBlend = Blend.One,
@@ -96,10 +91,10 @@ namespace ShatteredIllusion.Content.MainMenu
         private static readonly Color GhostRed = new(255, 70, 90);
         private static readonly Color GhostCyan = new(60, 200, 255);
 
-        // How long the buttons wait before sliding in, so they land around the logo.
+        // How long the buttons wait before sliding in, so they land around the logo
         internal static float EntranceDelay => _introSpeed > 1f ? ReplayEntranceDelay : FirstEntranceDelay;
 
-        // First time plays the full intro, every time after that is the quick version.
+        // First show plays the full intro, anything after that is the sped up replay
         internal static void NotifyMenuShown()
         {
             if (!_shownBefore)
@@ -144,7 +139,7 @@ namespace ShatteredIllusion.Content.MainMenu
             return false;
         }
 
-        // Advances the intro by real elapsed time so it lasts the same at any frame rate.
+        // Advances the intro by real elapsed time so it lasts the same at any frame rate
         private static void AdvanceIntroTimer()
         {
             long now = Stopwatch.GetTimestamp();
@@ -180,7 +175,6 @@ namespace ShatteredIllusion.Content.MainMenu
             return 1f - inv * inv * inv;
         }
 
-        // Overshoots a little then settles, used for the shard bounce.
         private static float EaseOutBack(float t)
         {
             const float c1 = 1f;
@@ -188,7 +182,7 @@ namespace ShatteredIllusion.Content.MainMenu
             return 1f + (c1 + 1f) * u * u * u + c1 * u * u;
         }
 
-        // Progress 0 to 1 through a repeating pulse, or -1 while it is not active.
+        // Progress 0 to 1 through a repeating pulse, or -1 while it is not active
         private static float PulseProgress(double time, float interval, float duration)
         {
             if (time < 0d)
@@ -199,9 +193,7 @@ namespace ShatteredIllusion.Content.MainMenu
             return local < duration ? local / duration : -1f;
         }
 
-        // The backdrop and vignette are drawn in raw pixels using the real back buffer size, so
-        // they cover the whole window at any resolution, aspect ratio or UI scale. The logo
-        // and buttons use UI space.
+
         private static void DrawBackdrop(SpriteBatch spriteBatch)
         {
             Texture2D background = (backgroundAsset ??= ModContent.Request<Texture2D>("ShatteredIllusion/Assets/MainMenu/Background")).Value;
@@ -211,7 +203,6 @@ namespace ShatteredIllusion.Content.MainMenu
 
             Rectangle screen = SpriteBatchUtil.ScreenBounds;
 
-            // Scale to cover, then crop the overflow evenly. Sizes round up so no edge pixel is left bare.
             float scale = MathHelper.Max(
                 screen.Width / (float)background.Width,
                 screen.Height / (float)background.Height);
@@ -276,10 +267,8 @@ namespace ShatteredIllusion.Content.MainMenu
                 (int)MathF.Round(size.X),
                 (int)MathF.Round(size.Y));
 
-            // Light sweep starts the moment the logo is whole, then comes back every so often.
             float shine = introPlaying ? -1f : PulseProgress(_idleClock, ShineInterval, ShineDuration);
 
-            // The double image closes up as the shards land.
             if (introPlaying)
             {
                 float approach = MathHelper.Clamp(intro / ImpactTime, 0f, 1f);
@@ -303,7 +292,6 @@ namespace ShatteredIllusion.Content.MainMenu
 
             SpriteBatchUtil.Restart(spriteBatch, BlendState.NonPremultiplied, SamplerState.PointClamp);
 
-            // One draw at rest. During the intro the logo is cut into bands that slide back in.
             int bands = introPlaying ? ShardCount : 1;
 
             for (int i = 0; i < bands; i++)
@@ -326,7 +314,6 @@ namespace ShatteredIllusion.Content.MainMenu
                 DrawBand(spriteBatch, logoTex, dest, bands, i, offsetX, Color.White * alpha);
             }
 
-            // Only the few columns near the sweep position get drawn.
             if (shine >= 0f)
             {
                 SpriteBatchUtil.Restart(spriteBatch, PremultipliedAdditive, SamplerState.PointClamp);
@@ -348,7 +335,6 @@ namespace ShatteredIllusion.Content.MainMenu
             SpriteBatchUtil.Restart(spriteBatch, ReturnBlendState, ReturnSamplerState);
         }
 
-        // Neighbouring bands share the same rounded edge, so no gaps show up between them.
         private static void DrawBand(SpriteBatch spriteBatch, Texture2D tex, Rectangle dest, int bands, int index, float offsetX, Color color)
         {
             int srcTop = tex.Height * index / bands;

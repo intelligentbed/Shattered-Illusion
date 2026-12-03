@@ -156,7 +156,7 @@ namespace ShatteredIllusion.Common.Visuals
 
         private static uint lastFullWarning;
 
-        // Effects past MaxInstances are dropped. Say so, at most about once every 5 seconds, so a busy fight doesn't fail silently.
+        // Effects past MaxInstances get dropped. This warns at most every 5 seconds so a busy fight doesn't fail silently.
         private static void WarnSlotsFull()
         {
             if (lastFullWarning != 0 && Main.GameUpdateCount - lastFullWarning < 300)
@@ -325,7 +325,7 @@ namespace ShatteredIllusion.Common.Visuals
             }
         }
 
-        // Stretched streaks flung along dir. They coast roughly 14x their speed before stopping.
+        // Each streak coasts roughly 14x its launch speed before stopping.
         public static void Streaks(Vector2 pos, Vector2 dir, float spread, int count, float speedMin, float speedMax, float length, float width, Color color, int duration)
         {
             if (!Cinema.ParticlesEnabled)
